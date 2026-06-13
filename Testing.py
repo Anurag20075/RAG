@@ -1,7 +1,7 @@
 from embedding_service import embed_query
 from chroma import collection
 
-question = "What makes RAG improve responses?"
+question = "What is JVM?"
 
 query_embedding = embed_query(question)
 
