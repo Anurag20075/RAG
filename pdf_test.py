@@ -55,7 +55,6 @@ collection.add(
 print("PDF stored successfully!")
 print("Total documents in Chroma:", collection.count())
 
-# Print first 3 chunks
 for i, chunk in enumerate(chunks[:3]):
     print(f"\nChunk {i+1}:")
     print(chunk)

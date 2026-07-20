@@ -12,7 +12,11 @@ EMBEDDING_MODEL = "gemini-embedding-2"
 EMBEDDING_DIMENSION = 768
 
 
-def get_embedding(text: str):
+def get_embedding(text: str) -> list[float]:
+    """
+    Generate an embedding for a single piece of text.
+    """
+
     response = client.models.embed_content(
         model=EMBEDDING_MODEL,
         contents=text,
@@ -24,9 +28,17 @@ def get_embedding(text: str):
     return response.embeddings[0].values
 
 
-def embed_documents(texts: list[str]):
+def embed_documents(texts: list[str]) -> list[list[float]]:
+    """
+    Generate embeddings for multiple documents.
+    """
+
     return [get_embedding(text) for text in texts]
 
 
-def embed_query(query: str):
+def embed_query(query: str) -> list[float]:
+    """
+    Generate embedding for a user query.
+    """
+
     return get_embedding(query)

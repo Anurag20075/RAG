@@ -1,7 +1,14 @@
+# app/db/chroma.py
+
 import chromadb
 
-client = chromadb.PersistentClient(path="./chroma_db")
+CHROMA_DB_PATH = "./chroma_db"
+COLLECTION_NAME = "neurostack_docs"
+
+client = chromadb.PersistentClient(
+    path=CHROMA_DB_PATH
+)
 
 collection = client.get_or_create_collection(
-    name="neurostack_docs"
+    name=COLLECTION_NAME
 )
