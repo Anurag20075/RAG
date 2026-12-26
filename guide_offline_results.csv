@@ -1,0 +1,61 @@
+split,question,expected,first,second,third,best_squared_l2,current_hit,candidate_hit
+calibration,What must languages other than Java compile to for the JVM to run them?,J1:0,J1:0,J2:7,J3:13,1.435924,False,True
+calibration,Which class loading phase includes verification and resolution?,J1:1,J1:1,J2:6,J2:8,1.236237,False,True
+calibration,Where does the JVM store class-level field and method information?,J1:2,J1:2,J1:1,R2:10,1.38007,False,True
+calibration,Which execution engine component processes bytecode instructions one at a time?,J1:3,J1:3,J1:1,J2:7,1.259041,False,True
+calibration,What OOP principle bundles methods with data while restricting access?,J2:5,J2:5,J2:6,J4:17,1.53324,False,True
+calibration,Which private field is modified by the BankAccount deposit method?,J2:6,J2:6,J4:17,J2:8,1.578363,False,False
+calibration,What implements compile-time polymorphism in Java?,J2:7,J2:7,J1:3,J2:5,1.494035,False,True
+calibration,Where are objects promoted after surviving several minor collections?,J3:11,J3:11,J1:4,J3:12,1.503709,False,True
+calibration,Since which Java version has G1 been the default collector?,J3:12,J3:12,J2:9,J1:1,1.402495,False,True
+calibration,What data structure backs ArrayList?,J4:14,R2:10,J4:17,J2:5,1.828501,False,False
+calibration,Which set preserves insertion order?,J4:15,J4:15,J1:1,J2:8,1.59548,False,False
+calibration,What underlying tree does TreeMap use?,J4:16,R2:10,J4:15,J4:16,1.657003,False,False
+calibration,What guarantee does volatile give readers in other threads?,R1:1 R2:9,R2:9,R1:2,R2:10,1.588524,False,False
+calibration,What type of lock does synchronized acquire?,R1:2,R2:10,R2:9,R1:2,1.611078,False,False
+calibration,In CAS what does operand A represent?,R1:3,R2:10,R1:2,R2:9,1.603941,False,False
+calibration,Which internal code identifies Maximum Pool Size?,R1:4,R1:4,J1:3,R2:6,1.494923,False,True
+calibration,Name the example blocking buffer for queued tasks.,R1:5,R1:5,R1:4,J2:7,1.384413,False,True
+calibration,Which rejection handler is the default when the executor is saturated?,R2:6 R2:9,R2:6,J3:12,J2:9,1.549251,False,False
+calibration,Which CAP property requires reads to reflect the latest write?,R2:7,R2:7,J1:3,R1:1,1.592282,False,False
+calibration,How many node failures can a five-node Raft cluster tolerate?,R2:8 R2:10,R2:9,R2:8,R2:7,1.287303,False,True
+calibration,Which JVM flag sets the maximum heap size?,,J1:1,J1:2,R1:4,1.741801,,
+calibration,How does the guide configure Maven compiler plugins?,,R2:10,R2:9,R1:5,1.657003,,
+calibration,What is the exact HashMap treeification threshold?,,R2:9,R2:10,J4:17,1.709043,,
+calibration,What is the default capacity of ArrayBlockingQueue?,,J2:9,R1:5,R2:10,1.589609,,
+calibration,Which Raft election timeout in milliseconds is recommended?,,R2:7,R2:6,J1:1,1.6886,,
+calibration,How long should an idempotency key be retained?,,R2:8,J4:16,J3:13,1.770961,,
+calibration,What is the internal code for a thread factory parameter?,,R2:9,R1:4,R2:6,1.549251,,
+calibration,How much money is initially deposited into the example bank account?,,J1:1,J2:5,J1:3,1.833333,,
+calibration,How does Python handle the global interpreter lock?,,R1:2,R2:9,R2:10,1.741801,,
+calibration,What is the tallest mountain in Europe?,,R2:10,R2:9,R1:3,1.657003,,
+holdout,Which slogan explains why one compiled class file works on compatible JVMs?,J1:0,J1:1,J1:0,J2:7,1.518875,False,False
+holdout,During which phase do static blocks run?,J1:1,J1:1,R2:8,J2:9,1.646446,False,False
+holdout,Which per-thread area holds method frames and local variables?,J1:2,J1:2,J3:11,J2:9,1.291508,False,True
+holdout,What kind of code is produced by the JIT compiler for hot paths?,J1:3,J1:3,J1:4,R1:4,1.470744,False,True
+holdout,Which keyword lets a subclass acquire its superclass methods?,J2:6,J2:6,J2:8,J2:7,1.436564,False,True
+holdout,What mechanism lets a subclass supply its own implementation at runtime?,J2:7 J2:8,J2:8,R2:10,J2:6,1.410744,False,True
+holdout,Which principle exposes essential features while hiding implementation details?,J2:8,J2:8,R1:1,J1:1,1.387627,False,True
+holdout,Where do newly created objects first go in the generational heap?,J3:10,J3:10,J1:2,J3:11,1.53324,False,False
+holdout,Which garbage collector uses just one thread for smaller applications?,J3:11,J1:3,J3:11,J3:12,1.504926,False,False
+holdout,Besides ZGC which collector targets very low pauses on large heaps?,J3:12,J3:12,J1:1,J3:10,1.36625,False,True
+holdout,What error occurs if the JVM cannot allocate an object even after garbage collection?,J3:13,J3:13,J3:10,J3:12,1.41446,False,True
+holdout,What backing structure does HashSet use to store unique elements?,J4:15,J4:15,R2:9,R2:10,1.550533,False,False
+holdout,Which map permits thread-safe access without locking the whole map?,J4:16,J4:16,J4:17,J4:14,1.423982,False,True
+holdout,What exception can fail-fast iterators throw during structural changes?,J4:17,J4:17,J4:18,R2:8,1.619048,False,False
+holdout,Which Java package provides concurrency utilities?,R1:1,R1:1,J2:8,J1:1,1.404509,False,True
+holdout,Which guarantee is missing when using volatile for count++?,R1:2 R2:9,R1:2,R2:9,J3:11,1.578363,False,False
+holdout,What does CAS stand for in lock-free programming?,R1:3,R1:2,R2:10,R2:9,1.578363,False,False
+holdout,What is the code for the parameter controlling when excess idle threads terminate?,R1:4,R1:4,R2:6,R2:9,1.393908,False,True
+holdout,What identifier is assigned to the Work Queue?,R1:4,R1:4,R2:9,R2:10,1.732738,False,False
+holdout,Which consensus algorithm is mentioned alongside Raft?,R2:6,R2:6,J2:8,J1:1,1.709043,False,False
+holdout,Which CAP property keeps the system operating when network messages are dropped?,R2:7,R2:7,R2:6,J1:1,1.488318,False,True
+holdout,How many nodes must agree in a five-node Raft cluster?,R2:8 R2:9,R2:9,R2:6,R2:7,1.465477,False,True
+holdout,What example identifier prevents duplicate processing during automatic retries?,R2:8,R2:8,R2:10,R2:7,1.419279,False,True
+holdout,Which internal code corresponds to the Rejection Policy?,R2:6 R2:9,R2:9,R2:6,J1:3,1.485656,False,True
+holdout,How many bytes does each JVM stack frame consume?,,R2:9,J1:2,R2:10,1.661938,,
+holdout,What interest rate is paid by the BankAccount example?,,J2:6,J1:4,R2:10,1.701858,,
+holdout,What is the recommended numeric value of Keep-Alive Time in seconds?,,R1:4,R2:10,J2:7,1.563564,,
+holdout,Which Java vendor distributes the JVM used for the benchmarks?,,J1:1,J3:13,J2:8,1.566987,,
+holdout,How does the distributed systems guide implement Kubernetes Pod Autoscaling?,,R2:10,R1:0,R2:9,1.393661,,
+holdout,What is the orbital period of Mars?,,R2:10,R2:9,J1:4,1.514929,,

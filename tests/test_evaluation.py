@@ -4,10 +4,34 @@ import subprocess
 import sys
 import unittest
 
-from evaluate import calibrate, retrieval, summarize
+from evaluate import calibrate, pdf_cases, retrieval, summarize
 
 
 class EvaluationTests(unittest.TestCase):
+    def test_guide_labels_and_splits(self):
+        dataset = pdf_cases()
+        cases = dataset["calibration"] + dataset["holdout"]
+        self.assertEqual(len(cases), 60)
+        self.assertEqual(len({q.casefold() for q, _, _ in cases}), 60)
+        for split in dataset.values():
+            self.assertEqual(len(split), 30)
+            self.assertTrue(any(not labels for _, labels, _ in split))
+            for _, labels, fact in split:
+                self.assertEqual(bool(labels), bool(fact))
+                for label in labels or []:
+                    self.assertRegex(label, r"^[JR]\d+:\d+$")
+
+    def test_guide_retrieval_distinguishes_documents_and_chunks(self):
+        rows = [
+            dict(expected_page=["J1:1", "J1:2"], neighbors=[("R1:1", .1), ("J1:2", .2)]),
+            dict(expected_page=None, neighbors=[("J1:2", .4)]),
+        ]
+        scores = retrieval(rows, .3)
+        self.assertEqual(scores["hit@3"], 1)
+        self.assertEqual(scores["recall@3"], .5)
+        self.assertEqual(scores["precision@3"], 1 / 3)
+        self.assertEqual(scores["unsupported_rejection"], 1)
+
     def test_rank_three_and_cutoff(self):
         rows = [
             dict(expected_page=3, neighbors=[(1, .2), (2, .3), (3, .4)]),

@@ -1,0 +1,61 @@
+split|evidence|fact|question
+calibration|J1:0|bytecode|What must languages other than Java compile to for the JVM to run them?
+calibration|J1:1|linking|Which class loading phase includes verification and resolution?
+calibration|J1:2|method area|Where does the JVM store class-level field and method information?
+calibration|J1:3|interpreter|Which execution engine component processes bytecode instructions one at a time?
+calibration|J2:5|encapsulation|What OOP principle bundles methods with data while restricting access?
+calibration|J2:6|balance|Which private field is modified by the BankAccount deposit method?
+calibration|J2:7|overloading|What implements compile-time polymorphism in Java?
+calibration|J3:11|old generation|Where are objects promoted after surviving several minor collections?
+calibration|J3:12|java 9|Since which Java version has G1 been the default collector?
+calibration|J4:14|resizable array|What data structure backs ArrayList?
+calibration|J4:15|linkedhashset|Which set preserves insertion order?
+calibration|J4:16|red-black tree|What underlying tree does TreeMap use?
+calibration|R1:1 R2:9|visibility|What guarantee does volatile give readers in other threads?
+calibration|R1:2|monitor|What type of lock does synchronized acquire?
+calibration|R1:3|expected|In CAS what does operand A represent?
+calibration|R1:4|TPX-MAX-02|Which internal code identifies Maximum Pool Size?
+calibration|R1:5|ArrayBlockingQueue|Name the example blocking buffer for queued tasks.
+calibration|R2:6 R2:9|AbortPolicy|Which rejection handler is the default when the executor is saturated?
+calibration|R2:7|consistency|Which CAP property requires reads to reflect the latest write?
+calibration|R2:8 R2:10|2|How many node failures can a five-node Raft cluster tolerate?
+calibration|||Which JVM flag sets the maximum heap size?
+calibration|||How does the guide configure Maven compiler plugins?
+calibration|||What is the exact HashMap treeification threshold?
+calibration|||What is the default capacity of ArrayBlockingQueue?
+calibration|||Which Raft election timeout in milliseconds is recommended?
+calibration|||How long should an idempotency key be retained?
+calibration|||What is the internal code for a thread factory parameter?
+calibration|||How much money is initially deposited into the example bank account?
+calibration|||How does Python handle the global interpreter lock?
+calibration|||What is the tallest mountain in Europe?
+holdout|J1:0|write once|Which slogan explains why one compiled class file works on compatible JVMs?
+holdout|J1:1|initialization|During which phase do static blocks run?
+holdout|J1:2|stack|Which per-thread area holds method frames and local variables?
+holdout|J1:3|native|What kind of code is produced by the JIT compiler for hot paths?
+holdout|J2:6|extends|Which keyword lets a subclass acquire its superclass methods?
+holdout|J2:7 J2:8|overriding|What mechanism lets a subclass supply its own implementation at runtime?
+holdout|J2:8|abstraction|Which principle exposes essential features while hiding implementation details?
+holdout|J3:10|young generation|Where do newly created objects first go in the generational heap?
+holdout|J3:11|serial|Which garbage collector uses just one thread for smaller applications?
+holdout|J3:12|Shenandoah|Besides ZGC which collector targets very low pauses on large heaps?
+holdout|J3:13|OutOfMemoryError|What error occurs if the JVM cannot allocate an object even after garbage collection?
+holdout|J4:15|HashMap|What backing structure does HashSet use to store unique elements?
+holdout|J4:16|ConcurrentHashMap|Which map permits thread-safe access without locking the whole map?
+holdout|J4:17|ConcurrentModificationException|What exception can fail-fast iterators throw during structural changes?
+holdout|R1:1|java.util.concurrent|Which Java package provides concurrency utilities?
+holdout|R1:2 R2:9|atomicity|Which guarantee is missing when using volatile for count++?
+holdout|R1:3|compare-and-swap|What does CAS stand for in lock-free programming?
+holdout|R1:4|TPX-KAT-03|What is the code for the parameter controlling when excess idle threads terminate?
+holdout|R1:4|TPX-QUE-04|What identifier is assigned to the Work Queue?
+holdout|R2:6|Paxos|Which consensus algorithm is mentioned alongside Raft?
+holdout|R2:7|partition tolerance|Which CAP property keeps the system operating when network messages are dropped?
+holdout|R2:8 R2:9|3|How many nodes must agree in a five-node Raft cluster?
+holdout|R2:8|IDEMP-KEY-9042|What example identifier prevents duplicate processing during automatic retries?
+holdout|R2:6 R2:9|TPX-REJ-05|Which internal code corresponds to the Rejection Policy?
+holdout|||How many bytes does each JVM stack frame consume?
+holdout|||What interest rate is paid by the BankAccount example?
+holdout|||What is the recommended numeric value of Keep-Alive Time in seconds?
+holdout|||Which Java vendor distributes the JVM used for the benchmarks?
+holdout|||How does the distributed systems guide implement Kubernetes Pod Autoscaling?
+holdout|||What is the orbital period of Mars?
