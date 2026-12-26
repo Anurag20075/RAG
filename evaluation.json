@@ -1,0 +1,32 @@
+{
+  "pages": [
+    "The Cedar archive retains backup snapshots for 37 days.",
+    "The Juniper archive retains backup snapshots for 14 days.",
+    "The Atlas shuttle departs from platform 8 at noon.",
+    "The Orion shuttle departs from platform 3 at sunrise.",
+    "The Cedar archive support desk is in room 42.",
+    "The Juniper archive support desk is in room 19.",
+    "The Atlas shuttle ticket costs 12 credits.",
+    "The Orion shuttle ticket costs 7 credits."
+  ],
+  "calibration": [
+    ["How long does the Cedar archive retain backup snapshots?", 1, "37 days"],
+    ["Which platform does the Orion shuttle depart from?", 4, "platform 3"],
+    ["Where is the Juniper archive support desk?", 6, "room 19"],
+    ["What does an Atlas shuttle ticket cost?", 7, "12 credits"],
+    ["How often does the Cedar archive create backups?", null, null],
+    ["How many seats are on the Atlas shuttle?", null, null],
+    ["Who founded the Juniper archive?", null, null],
+    ["What is the capital of Peru?", null, null]
+  ],
+  "holdout": [
+    ["How many days are Juniper archive backup snapshots kept?", 2, "14 days"],
+    ["What is the departure platform for the Atlas shuttle?", 3, "platform 8"],
+    ["Which room houses the Cedar archive support desk?", 5, "room 42"],
+    ["How many credits does the Orion shuttle ticket cost?", 8, "7 credits"],
+    ["What encryption does the Juniper archive use?", null, null],
+    ["What is the speed of the Orion shuttle?", null, null],
+    ["When does the Cedar support desk close?", null, null],
+    ["What is the boiling point of water?", null, null]
+  ]
+}
