@@ -1,15 +1,20 @@
 from fastapi import FastAPI, UploadFile, File, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 import os
-import shutil
+import re
+from pathlib import Path, PureWindowsPath
+from tempfile import NamedTemporaryFile
 
 from rag_service import ask_question
-from pdf_service import process_pdf
+from pdf_service import InvalidPDF, PDFLimitExceeded, process_pdf
 from schemas import (
     QuestionRequest,
     QuestionResponse,
     UploadResponse
 )
+
+UPLOAD_DIR = Path("uploads")
+MAX_UPLOAD_BYTES = int(os.getenv("MAX_UPLOAD_BYTES", "10485760"))
 
 app = FastAPI(
     title="NeuroStack API",
@@ -49,11 +54,8 @@ def ask(request: QuestionRequest):
 
         return response
 
-    except Exception as e:
-        raise HTTPException(
-            status_code=500,
-            detail=str(e)
-        )
+    except Exception as exc:
+        raise HTTPException(500, "Unable to answer question.") from exc
 
 
 @app.post(
@@ -64,41 +66,46 @@ async def upload_pdf(
     file: UploadFile = File(...)
 ):
 
-    if not file.filename.lower().endswith(".pdf"):
+    name = PureWindowsPath(file.filename or "").name
+    if not name.lower().endswith(".pdf"):
         raise HTTPException(
             status_code=400,
             detail="Only PDF files are allowed."
         )
 
-    uploads_dir = "uploads"
-    os.makedirs(uploads_dir, exist_ok=True)
+    if file.size is not None and file.size > MAX_UPLOAD_BYTES:
+        raise HTTPException(413, "PDF upload size limit exceeded.")
 
-    file_path = os.path.join(
-        uploads_dir,
-        file.filename
-    )
-
+    # Keep a readable suffix for source attribution. The server owns the path.
+    label = re.sub(r"[^\w.-]", "_", name[:-4])[:80].strip(".") or "document"
+    path = None
+    remove_file = True
     try:
-        # Save uploaded PDF
-        with open(file_path, "wb") as buffer:
-            shutil.copyfileobj(
-                file.file,
-                buffer
-            )
+        UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
+        with NamedTemporaryFile(dir=UPLOAD_DIR, suffix=f"-{label}.pdf", delete=False) as output:
+            path = UPLOAD_DIR / Path(output.name).name
+            total = 0
+            while block := file.file.read(65536):
+                total += len(block)
+                if total > MAX_UPLOAD_BYTES:
+                    raise PDFLimitExceeded("PDF upload size limit exceeded.")
+                output.write(block)
 
-        # Process PDF
-        result = process_pdf(file_path)
-
-        return result
-
-    except Exception as e:
-        raise HTTPException(
-            status_code=500,
-            detail=f"Error processing PDF: {str(e)}"
-        )
-
+        # An unexpected ingestion error can occur after Chroma has written records.
+        # Only validation errors guarantee that indexing hasn't started.
+        remove_file = False
+        return process_pdf(str(path))
+    except PDFLimitExceeded as exc:
+        remove_file = True
+        raise HTTPException(413, str(exc)) from exc
+    except InvalidPDF as exc:
+        remove_file = True
+        raise HTTPException(422, str(exc)) from exc
+    except Exception as exc:
+        raise HTTPException(500, "Unable to process PDF.") from exc
     finally:
-        file.file.close()
+        if path is not None and remove_file:
+            path.unlink(missing_ok=True)
 
 
 if __name__ == "__main__":
