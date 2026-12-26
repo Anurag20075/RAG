@@ -17,6 +17,7 @@ env/
 
 # --- Vector Databases & Data ---
 chroma_db/
+/.eval_cache/
 /uploads/
 faiss_index/
 *.db

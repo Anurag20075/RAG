@@ -1,25 +1,105 @@
 # NeuroStack evaluation
 
-Run from the project root in PowerShell.
+## Free-tier controls
+
+Run from the project root in PowerShell. No API keys are needed for these checks.
 
 ```powershell
 .\.venv\Scripts\python.exe -B evaluate.py
-.\.venv\Scripts\python.exe -B evaluate.py --live --details
+.\.venv\Scripts\python.exe -B evaluate.py --dry-run
+.\.venv\Scripts\python.exe -B evaluate.py --cached
 .\.venv\Scripts\python.exe -B -m unittest discover -s tests
 ```
 
-The default run uses deterministic word overlap vectors and returns the first
-accepted passage. It checks pipeline wiring. Use live mode to measure Gemini
-and Groq performance. Live mode consumes API quota and sends synthetic fixture
-text and questions to the configured providers. Both modes use a temporary
-PDF and an ephemeral Chroma collection. Run in a separate process because
-the runner temporarily substitutes service functions.
+The four EVAL_MODE choices are listed below. See .env.example for the full set
+of local limits. The runner reads the environment and existing project .env.
 
-The JSON summary reports held-out results. Add `--details` to review distances,
-page numbers, answers and timing per question. Compare answers to the facts in
-`evaluation.json`. Each split has four answerable and four unsupported questions.
-Keep calibration and holdout questions distinct. Each answerable question
-requires one relevant page containing one chunk.
+| Mode | Behavior |
+| --- | --- |
+| offline | Default. Deterministic word overlap vectors. Answers use the first accepted passage when enabled. |
+| cached | Retrieval only. Uses saved rankings or Gemini vectors. No provider access. Missing data gives a partial report. |
+| limited_live | Up to five questions, subject to all limits. |
+| full_live | Uses EVAL_MAX_QUESTIONS up to the size of the selected split. All budgets remain in force. |
+
+Both live modes require EVAL_ALLOW_LIVE_API=true and the explicit --live flag.
+--cached forces cache-only mode. --dry-run estimates the corresponding live
+workload without authorizing calls or writing results. Estimates include missing
+document chunks. Answer estimates assume up to three long passages before
+retrieval is available. Retry-inclusive figures describe demand before caps.
+
+EVAL_STAGE=retrieval never calls Groq. EVAL_STAGE=answers uses saved rankings
+where possible, completes missing retrieval, then scores answers. Empty context
+uses the fallback locally. Use --details to include per-question data. Treat
+reports and the local SQLite file as private.
+
+The default selects five holdout questions, alternating answerable and unsupported
+cases. Use --split calibration or --split both to include calibration. The cap is
+shared across splits. Only calibration rows determine a candidate cutoff.
+Incomplete categories return null. Summaries count only completed stages.
+Cached row timings include local work and are unsuitable for measuring live latency.
+To reproduce the historical *offline* dataset sizes, set EVAL_MAX_QUESTIONS
+to 16 or 60 and use --split both. Reset to 5 before live evaluation.
+
+## Manual five-question benchmark
+
+Only proceed with live calls after developer approval. Use a fresh PowerShell
+session. This example uses the synthetic dataset. No changes to .env are needed.
+
+```powershell
+$env:EVAL_MODE = 'limited_live'
+$env:EVAL_ALLOW_LIVE_API = 'false'
+$env:EVAL_STAGE = 'retrieval'
+$env:EVAL_MAX_QUESTIONS = '5'
+.\.venv\Scripts\python.exe -B evaluate.py --dry-run
+```
+
+Review both remaining provider quotas and the estimate. From a cold cache,
+eight synthetic document embeddings plus five queries require 13 Gemini
+requests before retries. With ten permitted in a rolling day, expect a partial
+run after two questions at best. Keep the cache and resume after quota recovers.
+For a retrieval-only benchmark, stop after the first stage.
+
+```powershell
+$env:EVAL_ALLOW_LIVE_API = 'true'
+try {
+    .\.venv\Scripts\python.exe -B evaluate.py --live --details
+} finally {
+    $env:EVAL_ALLOW_LIVE_API = 'false'
+}
+```
+
+Exit code 2 with a partial JSON report means some work remains. Inspect the
+reason. Observe cooldowns and wait for rolling capacity before repeating the
+dry run and authorized command. To score answers after retrieval, change
+EVAL_STAGE to answers, preview again and repeat the authorization block.
+Return EVAL_MODE to offline and EVAL_STAGE to retrieval when done.
+
+## Accounting and storage
+
+The defaults impose 15 seconds between attempt starts, four requests per
+rolling minute per provider, and 10 Gemini / 5 Groq attempts per rolling
+24 hours. These are local limits. Other apps and normal NeuroStack traffic
+can also consume account quota. Check the provider dashboards separately.
+Run one evaluation process at a time. Only document embedding uses concurrent
+workers. With concurrency above one, already dispatched requests may complete
+after another worker reports a limit.
+
+Every attempt, including the single allowed transient retry, is reserved before
+dispatch. A 429 ends the run even when retries remain. Retry-After and exhausted
+rate-limit headers persist cooldowns. The runner rejects disabling this rule.
+Requests consume a local token reservation based on UTF-8 byte length plus
+overhead and the Groq completion cap. This is an estimate. Reported tokens
+are totaled separately when available. Missing usage is counted explicitly.
+
+The ignored .eval_cache/evaluation.sqlite3 stores attempt history, cooldowns,
+vectors, retrieval checkpoints and generated answers. Avoid deleting it to
+reset quotas. Cache identity includes model, dimensions, input role and exact
+text. The runner can reuse matching current-format Chroma insert records from
+the local SQLite queue in read-only mode. Pruned records and legacy IDs are
+misses. No production collection is opened for writing. Cache and resume are
+separate switches. Leave both enabled to avoid repeating work. Completed
+rankings and answers are keyed by split and corpus. An interrupted request
+with no saved response consumes its reservation and may need to be repeated.
 
 ## Existing PDF benchmark
 

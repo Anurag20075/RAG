@@ -1,4 +1,5 @@
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -58,6 +59,8 @@ class EvaluationTests(unittest.TestCase):
         root = Path(__file__).resolve().parents[1]
         result = subprocess.run(
             [sys.executable, "-B", str(root / "evaluate.py"), "--details"],
+            env=dict(os.environ, EVAL_MODE="offline", EVAL_ALLOW_LIVE_API="false",
+                     EVAL_STAGE="retrieval"),
             capture_output=True, text=True, timeout=60,
         )
         self.assertEqual(result.returncode, 0, result.stderr)

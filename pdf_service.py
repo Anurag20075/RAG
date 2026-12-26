@@ -93,6 +93,14 @@ def extract_text_from_pdf(pdf_path: str) -> str:
 
 
 def process_pdf(pdf_path: str) -> dict:
+    document_id, chunks, page_numbers = prepare_pdf(pdf_path)
+    # Serialize check and insert in the local server, including concurrent retries.
+    with _index_lock:
+        return _index_document(source_name(Path(pdf_path)), document_id, chunks, page_numbers)
+
+
+def prepare_pdf(pdf_path: str):
+    """Validate and chunk without indexing or calling a provider."""
     document_id, pages = _read_pdf(pdf_path)
     chunks = []
     page_numbers = []
@@ -105,9 +113,7 @@ def process_pdf(pdf_path: str) -> dict:
     if not chunks:
         raise InvalidPDF("No text could be extracted from the PDF.")
 
-    # Serialize check and insert in the local server, including concurrent retries.
-    with _index_lock:
-        return _index_document(source_name(Path(pdf_path)), document_id, chunks, page_numbers)
+    return document_id, chunks, page_numbers
 
 
 def _index_document(path, document_id, chunks, page_numbers):

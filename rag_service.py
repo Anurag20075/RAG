@@ -28,6 +28,10 @@ def retrieve_context(query: str, n_results: int = 3):
         include=["documents", "distances", "metadatas"]
     )
 
+    return filter_context(results, MAX_L2_DISTANCE)
+
+
+def filter_context(results, cutoff):
     documents = results["documents"][0] if results["documents"] else []
     distances = results["distances"][0] if results["distances"] else []
     metadatas = results["metadatas"][0] if results["metadatas"] else []
@@ -36,7 +40,7 @@ def retrieve_context(query: str, n_results: int = 3):
     for text, distance, metadata in zip(documents, distances, metadatas, strict=True):
         if not isinstance(text, str) or not text.strip():
             continue
-        if not isinstance(distance, (float, int)) or not 0 <= distance <= MAX_L2_DISTANCE:
+        if not isinstance(distance, (float, int)) or not 0 <= distance <= cutoff:
             continue
         if not isinstance(metadata, dict) or not metadata.get("source"):
             continue
