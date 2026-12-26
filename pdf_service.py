@@ -13,6 +13,7 @@ MAX_PDF_CHARACTERS = int(os.getenv("MAX_PDF_CHARACTERS", "500000"))
 MAX_PDF_CHUNKS = int(os.getenv("MAX_PDF_CHUNKS", "1200"))
 CHUNK_SIZE = 500
 OVERLAP = 50
+WRITE_BATCH_SIZE = 128
 _index_lock = Lock()
 
 
@@ -122,6 +123,8 @@ def _index_document(path, document_id, chunks, page_numbers):
     if missing:
         documents = [chunks[i] for i in missing]
         embeddings = embed_documents(documents)
+        if len(embeddings) != len(documents):
+            raise ValueError("Embedding count does not match chunk count.")
         attempt = uuid4().hex
         metadata = [
             {
@@ -134,12 +137,14 @@ def _index_document(path, document_id, chunks, page_numbers):
             for i in missing
         ]
         try:
-            collection.add(
-                ids=[ids[i] for i in missing],
-                documents=documents,
-                embeddings=embeddings,
-                metadatas=metadata,
-            )
+            for start in range(0, len(missing), WRITE_BATCH_SIZE):
+                batch = slice(start, start + WRITE_BATCH_SIZE)
+                collection.add(
+                    ids=[ids[i] for i in missing[batch]],
+                    documents=documents[batch],
+                    embeddings=embeddings[batch],
+                    metadatas=metadata[batch],
+                )
         except Exception:
             # A failed add can leave partial records. Never delete earlier chunks.
             try:

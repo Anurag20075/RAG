@@ -4,6 +4,7 @@ import os
 import re
 from pathlib import Path, PureWindowsPath
 from tempfile import NamedTemporaryFile
+from threading import BoundedSemaphore
 
 from rag_service import ask_question
 from pdf_service import InvalidPDF, PDFLimitExceeded, PreserveSourceError, process_pdf
@@ -14,6 +15,7 @@ from schemas import (
 )
 
 UPLOAD_DIR = Path("uploads")
+_upload_slots = BoundedSemaphore(2)
 MAX_UPLOAD_BYTES = int(os.getenv("MAX_UPLOAD_BYTES", "10485760"))
 
 app = FastAPI(
@@ -62,10 +64,20 @@ def ask(request: QuestionRequest):
     "/upload",
     response_model=UploadResponse
 )
-async def upload_pdf(
+def upload_pdf(
     file: UploadFile = File(...)
 ):
 
+    # Leave worker capacity for questions while the local index is busy.
+    if not _upload_slots.acquire(blocking=False):
+        raise HTTPException(503, "Upload capacity reached. Try again later.")
+    try:
+        return _store_upload(file)
+    finally:
+        _upload_slots.release()
+
+
+def _store_upload(file: UploadFile):
     name = PureWindowsPath(file.filename or "").name
     if not name.lower().endswith(".pdf"):
         raise HTTPException(

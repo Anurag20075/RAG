@@ -43,7 +43,9 @@ load_dotenv()
 MODEL = "openai/gpt-oss-20b"
 
 client = Groq(
-    api_key=os.getenv("GROQ_API_KEY")
+    api_key=os.getenv("GROQ_API_KEY"),
+    timeout=30.0,
+    max_retries=2,
 )
 
 
@@ -66,7 +68,10 @@ def generate_answer(prompt: str) -> str:
             include_reasoning=False
         )
 
-        return response.choices[0].message.content.strip()
+        content = response.choices[0].message.content
+        if not content or not content.strip():
+            raise ValueError("Empty completion.")
+        return content.strip()
 
     except Exception as e:
-        raise Exception(f"LLM generation failed: {str(e)}")
+        raise RuntimeError("LLM generation failed.") from e

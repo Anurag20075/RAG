@@ -1,6 +1,9 @@
 from hashlib import sha256
 from io import BytesIO
 from pathlib import Path
+from concurrent.futures import ThreadPoolExecutor
+from threading import Event
+from fastapi.testclient import TestClient
 
 from pypdf import PdfWriter, PdfReader
 
@@ -81,9 +84,12 @@ class IngestionTests(UploadTestCase):
         self.assertEqual(list(self.uploads.iterdir()), [])
 
     def test_partial_write_rollback_and_retry(self):
+        self.service.WRITE_BATCH_SIZE = 1
+
         def fail(ids, metadatas, **kwargs):
             self.rows[ids[0]] = metadatas[0]
-            raise RuntimeError()
+            if self.db.add.call_count == 2:
+                raise RuntimeError()
 
         def rollback(where):
             for key, row in list(self.rows.items()):
@@ -94,10 +100,43 @@ class IngestionTests(UploadTestCase):
         self.db.delete.side_effect = rollback
         data = multipage()
         self.assertEqual(self.upload(data).status_code, 500)
+        self.assertEqual(self.db.add.call_count, 2)
         self.assertEqual(list(self.rows), ["legacy"])
         self.assertEqual(list(self.uploads.iterdir()), [])
         self.db.add.side_effect = self.insert
         self.assertEqual(self.upload(data).json()["chunks_created"], 2)
+
+    def test_embedding_count_mismatch(self):
+        self.service.embed_documents.side_effect = lambda texts: [[1.0] * 768]
+        self.assertEqual(self.upload(multipage()).status_code, 500)
+        self.db.add.assert_not_called()
+
+    def test_busy_upload_capacity(self):
+        with self.api._upload_slots, self.api._upload_slots:
+            self.assertEqual(self.upload(pdf("A")).status_code, 503)
+            self.assertEqual(self.client.get("/").status_code, 200)
+        self.assertEqual(self.upload(pdf("A")).status_code, 200)
+
+    def test_question_during_upload(self):
+        started, release = Event(), Event()
+
+        def slow_embedding(texts):
+            started.set()
+            if not release.wait(5):
+                raise TimeoutError()
+            return [[1.0] * 768]
+
+        self.service.embed_documents.side_effect = slow_embedding
+        self.api.ask_question.return_value = {"question": "Hi", "answer": "Hello", "sources": []}
+        # Use one running event loop for both requests.
+        with TestClient(self.api.app) as client, ThreadPoolExecutor(1) as pool:
+            upload = pool.submit(client.post, "/upload", files={"file": ("a.pdf", pdf("A"))})
+            try:
+                self.assertTrue(started.wait(3))
+                self.assertEqual(client.post("/ask", json={"question": "Hi"}).status_code, 200)
+            finally:
+                release.set()
+            self.assertEqual(upload.result().status_code, 200)
 
     def test_uncertain_rollback_preserves_source(self):
         self.db.add.side_effect = RuntimeError()
