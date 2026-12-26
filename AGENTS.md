@@ -49,3 +49,25 @@ NeuroStack is a document question-answering RAG application.
 - Report all modified files and technical decisions.
 - Report failed tests and remaining issues honestly.
 - Leave the changes uncommitted for developer review.
+
+## API Usage and Free-Tier Constraints
+
+The project exclusively uses free-tier Gemini and Groq APIs.
+
+- Never upgrade to a paid plan or enable billing.
+- Use mocked API responses for automated regression tests.
+- Prefer cached embeddings for retrieval evaluation.
+- Never regenerate unchanged document embeddings unnecessarily.
+- Cache evaluation query embeddings persistently.
+- Live API testing must be explicitly approved by the developer.
+- Estimate API requests and token consumption before live tests.
+- Respect configurable per-minute and daily request budgets.
+- Count retries against the local request budget.
+- Never run unrestricted live benchmarks or load tests.
+- Respect provider rate-limit headers and Retry-After values.
+- Stop live evaluation on HTTP 429 and save partial results.
+- Support resuming incomplete evaluations.
+- Never attempt to bypass provider rate limits.
+- Report actual API consumption after every live evaluation.
+- Clearly distinguish mocked, cached and live evaluation results.
+- Never expose API keys in logs or reports.
