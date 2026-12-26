@@ -1,22 +1,24 @@
 import os
 from concurrent.futures import ThreadPoolExecutor
 from math import isfinite
-from dotenv import load_dotenv
+
 from google import genai
 
-load_dotenv()
-
-client = genai.Client(
-    api_key=os.getenv("GEMINI_API_KEY"),
-    http_options=genai.types.HttpOptions(
-        timeout=30_000,
-        retry_options=genai.types.HttpRetryOptions(attempts=3, max_delay=4),
-    ),
+from config import (
+    EMBEDDING_DIMENSION, EMBEDDING_MODEL, EMBEDDING_WORKERS,
+    PROVIDER_ATTEMPTS, PROVIDER_TIMEOUT_SECONDS, lazy_resource,
 )
 
-EMBEDDING_MODEL = "gemini-embedding-2"
-EMBEDDING_DIMENSION = 768
-EMBEDDING_WORKERS = 4
+
+@lazy_resource
+def get_client():
+    return genai.Client(
+        api_key=os.getenv("GEMINI_API_KEY"),
+        http_options=genai.types.HttpOptions(
+            timeout=PROVIDER_TIMEOUT_SECONDS * 1000,
+            retry_options=genai.types.HttpRetryOptions(attempts=PROVIDER_ATTEMPTS, max_delay=4),
+        ),
+    )
 
 
 def get_embedding(text: str) -> list[float]:
@@ -24,7 +26,7 @@ def get_embedding(text: str) -> list[float]:
     Generate an embedding for a single piece of text.
     """
 
-    response = client.models.embed_content(
+    response = get_client().models.embed_content(
         model=EMBEDDING_MODEL,
         contents=text,
         config={

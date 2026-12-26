@@ -15,7 +15,7 @@ class RetrievalTests(unittest.TestCase):
         import rag_service
         self.rag = rag_service
         self.rag.MAX_L2_DISTANCE = 0.45
-        self.db = rag_service.collection
+        self.db = rag_service.get_collection()
         self.db.configuration = {"hnsw": {"space": "l2"}}
         self.db.count.return_value = 26
         self.rag.embed_query.return_value = [0.0] * 768

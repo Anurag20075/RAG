@@ -1,15 +1,9 @@
 import json
-import math
-import os
 
+from config import MAX_L2_DISTANCE
 from embedding_service import embed_query
 from llm_service import generate_answer
-from chroma import collection
-
-# Provisional squared L2 cutoff for the current 768-dimensional Java index.
-MAX_L2_DISTANCE = float(os.getenv("MAX_L2_DISTANCE", "0.45"))
-if not math.isfinite(MAX_L2_DISTANCE) or MAX_L2_DISTANCE < 0:
-    raise ValueError("MAX_L2_DISTANCE must be finite and nonnegative.")
+from chroma import get_collection
 
 FALLBACK = "I cannot find the answer in the provided documents."
 SYSTEM_PROMPT = f"""You are NeuroStack. Answer the question concisely using only
@@ -21,6 +15,7 @@ an answer, reply exactly with: {FALLBACK}"""
 
 def retrieve_context(query: str, n_results: int = 3):
 
+    collection = get_collection()
     count = collection.count()
     if not count:
         return [], [], []

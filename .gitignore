@@ -7,7 +7,6 @@ __pycache__/
 .venv/
 venv/
 env/
-.env
 
 # --- Security & API Keys ---
 .env
@@ -18,6 +17,7 @@ env/
 
 # --- Vector Databases & Data ---
 chroma_db/
+/uploads/
 faiss_index/
 *.db
 *.sqlite3

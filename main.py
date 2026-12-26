@@ -1,6 +1,6 @@
 from fastapi import FastAPI, UploadFile, File, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-import os
+from config import MAX_CONCURRENT_UPLOADS, MAX_UPLOAD_BYTES, UPLOAD_DIR, source_name
 import re
 from pathlib import Path, PureWindowsPath
 from tempfile import NamedTemporaryFile
@@ -14,9 +14,7 @@ from schemas import (
     UploadResponse
 )
 
-UPLOAD_DIR = Path("uploads")
-_upload_slots = BoundedSemaphore(2)
-MAX_UPLOAD_BYTES = int(os.getenv("MAX_UPLOAD_BYTES", "10485760"))
+_upload_slots = BoundedSemaphore(MAX_CONCURRENT_UPLOADS)
 
 app = FastAPI(
     title="NeuroStack API",
@@ -104,7 +102,7 @@ def _store_upload(file: UploadFile):
                 output.write(block)
 
         result = process_pdf(str(path))
-        remove_file = result["filename"] != str(path)
+        remove_file = result["filename"] != source_name(path)
         return result
     except PreserveSourceError as exc:
         remove_file = False

@@ -1,19 +1,17 @@
 from pypdf import PdfReader
 from pypdf.errors import PdfReadError
-import os
+from pathlib import Path
 from hashlib import sha256
 from threading import Lock
 from uuid import uuid4
 
 from embedding_service import embed_documents
-from chroma import collection
+from chroma import get_collection
+from config import (
+    CHUNK_SIZE, OVERLAP, WRITE_BATCH_SIZE, MAX_PDF_PAGES,
+    MAX_PDF_CHARACTERS, MAX_PDF_CHUNKS, source_name,
+)
 
-MAX_PDF_PAGES = int(os.getenv("MAX_PDF_PAGES", "200"))
-MAX_PDF_CHARACTERS = int(os.getenv("MAX_PDF_CHARACTERS", "500000"))
-MAX_PDF_CHUNKS = int(os.getenv("MAX_PDF_CHUNKS", "1200"))
-CHUNK_SIZE = 500
-OVERLAP = 50
-WRITE_BATCH_SIZE = 128
 _index_lock = Lock()
 
 
@@ -109,10 +107,11 @@ def process_pdf(pdf_path: str) -> dict:
 
     # Serialize check and insert in the local server, including concurrent retries.
     with _index_lock:
-        return _index_document(pdf_path, document_id, chunks, page_numbers)
+        return _index_document(source_name(Path(pdf_path)), document_id, chunks, page_numbers)
 
 
 def _index_document(path, document_id, chunks, page_numbers):
+    collection = get_collection()
     prefix = f"{document_id}:pages-v1:{CHUNK_SIZE}:{OVERLAP}"
     ids = [f"{prefix}:{i}" for i in range(len(chunks))]
     existing = collection.get(ids=ids, include=["metadatas"])
@@ -155,6 +154,7 @@ def _index_document(path, document_id, chunks, page_numbers):
 
     try:
         count = collection.count()
+        documents_count = _document_count(collection, count)
     except Exception as exc:
         if source == path:
             raise PreserveSourceError("Indexed but count unavailable") from exc
@@ -168,4 +168,17 @@ def _index_document(path, document_id, chunks, page_numbers):
         "duplicate": not missing,
         "chunks_created": len(missing),
         "documents_in_db": count,
+        "total_chunks_in_db": count,
+        "total_documents_in_db": documents_count,
     }
+
+
+def _document_count(collection, count: int) -> int:
+    """Count fingerprints, using source paths for pre-fingerprint records."""
+    identities = set()
+    for offset in range(0, count, 500):
+        page = collection.get(include=["metadatas"], limit=500, offset=offset)
+        for row in page["metadatas"]:
+            if row and (row.get("document_id") or row.get("source")):
+                identities.add(row.get("document_id") or row["source"])
+    return len(identities)

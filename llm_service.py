@@ -1,52 +1,17 @@
-# import os
-# from dotenv import load_dotenv
-# from groq import Groq
-
-# load_dotenv()
-
-# MODEL = "llama-3.1-8b-instant"
-
-# client = Groq(
-#     api_key=os.getenv("GROQ_API_KEY")
-# )
-
-
-# def generate_answer(prompt: str) -> str:
-#     """
-#     Generate an answer using Groq's Llama model.
-#     """
-
-#     try:
-#         response = client.chat.completions.create(
-#             model=MODEL,
-#             messages=[
-#                 {
-#                     "role": "user",
-#                     "content": prompt
-#                 }
-#             ],
-#             temperature=0
-#         )
-
-#         return response.choices[0].message.content.strip()
-
-#     except Exception as e:
-#         raise Exception(f"LLM generation failed: {str(e)}")
-
-
 import os
-from dotenv import load_dotenv
+
 from groq import Groq
 
-load_dotenv()
+from config import MODEL, PROVIDER_ATTEMPTS, PROVIDER_TIMEOUT_SECONDS, lazy_resource
 
-MODEL = "openai/gpt-oss-20b"
 
-client = Groq(
-    api_key=os.getenv("GROQ_API_KEY"),
-    timeout=30.0,
-    max_retries=2,
-)
+@lazy_resource
+def get_client():
+    return Groq(
+        api_key=os.getenv("GROQ_API_KEY"),
+        timeout=float(PROVIDER_TIMEOUT_SECONDS),
+        max_retries=PROVIDER_ATTEMPTS - 1,
+    )
 
 
 def generate_answer(prompt: str, *, system_prompt: str | None = None) -> str:
@@ -60,7 +25,7 @@ def generate_answer(prompt: str, *, system_prompt: str | None = None) -> str:
     messages.append({"role": "user", "content": prompt})
 
     try:
-        response = client.chat.completions.create(
+        response = get_client().chat.completions.create(
             model=MODEL,
             messages=messages,
             temperature=0,

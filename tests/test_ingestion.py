@@ -22,14 +22,16 @@ def multipage():
 class IngestionTests(UploadTestCase):
     def setUp(self):
         super().setUp()
-        self.db = self.service.collection
+        self.db = self.service.get_collection()
         self.rows = {"legacy": {"source": "old.pdf"}}
         self.db.get.side_effect = self.lookup
         self.db.add.side_effect = self.insert
         self.db.count.side_effect = lambda: len(self.rows)
         self.service.embed_documents.side_effect = lambda texts: [[0.0] * 768 for _ in texts]
 
-    def lookup(self, ids, include):
+    def lookup(self, include, ids=None, limit=None, offset=0):
+        if ids is None:
+            return {"metadatas": list(self.rows.values())[offset:offset + limit]}
         found = [key for key in ids if key in self.rows]
         return {"ids": found, "metadatas": [self.rows[key] for key in found]}
 
@@ -67,6 +69,9 @@ class IngestionTests(UploadTestCase):
     def test_page_numbers_and_partial_retry(self):
         data = multipage()
         first = self.upload(data).json()
+        self.assertEqual(first["total_chunks_in_db"], 3)
+        self.assertEqual(first["documents_in_db"], 3)
+        self.assertEqual(first["total_documents_in_db"], 2)
         added = self.db.add.call_args.kwargs
         self.assertEqual([m["page_number"] for m in added["metadatas"]], [1, 3])
         key = added["ids"][1]

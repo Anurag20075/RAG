@@ -1,14 +1,9 @@
-# app/db/chroma.py
+from config import CHROMA_DB_PATH, COLLECTION_NAME, lazy_resource
 
-import chromadb
 
-CHROMA_DB_PATH = "./chroma_db"
-COLLECTION_NAME = "neurostack_docs"
+@lazy_resource
+def get_collection():
+    import chromadb
 
-client = chromadb.PersistentClient(
-    path=CHROMA_DB_PATH
-)
-
-collection = client.get_or_create_collection(
-    name=COLLECTION_NAME
-)
+    client = chromadb.PersistentClient(path=str(CHROMA_DB_PATH))
+    return client.get_or_create_collection(name=COLLECTION_NAME)

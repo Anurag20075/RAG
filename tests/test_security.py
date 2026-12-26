@@ -32,7 +32,7 @@ def pdf(text="", encrypted=False):
 
 class UploadTestCase(unittest.TestCase):
     def setUp(self):
-        # Replace import-time clients before loading the application.
+        # Replace client factories before loading the application.
         modules = patch.dict(sys.modules, {
             "chroma": Mock(), "embedding_service": Mock(), "rag_service": Mock()
         })
@@ -44,9 +44,9 @@ class UploadTestCase(unittest.TestCase):
         import pdf_service
         self.api = main
         self.service = pdf_service
-        self.service.collection.get.return_value = {"ids": [], "metadatas": []}
+        self.service.get_collection().get.return_value = {"ids": [], "metadatas": []}
         self.service.embed_documents.return_value = [[0.0] * 768]
-        self.service.collection.count.return_value = 1
+        self.service.get_collection().count.return_value = 1
         directory = TemporaryDirectory()
         self.addCleanup(directory.cleanup)
         self.root = Path(directory.name)
@@ -60,7 +60,7 @@ class UploadTestCase(unittest.TestCase):
 
     def assert_rejected(self):
         self.service.embed_documents.assert_not_called()
-        self.service.collection.add.assert_not_called()
+        self.service.get_collection().add.assert_not_called()
         self.assertEqual(list(self.uploads.glob("*")), [])
 
 
@@ -116,11 +116,11 @@ class SecurityTests(UploadTestCase):
         self.api.ask_question.assert_called_once_with("Hi")
 
     def test_count_failure_preserves_indexed_source(self):
-        self.service.collection.count.side_effect = RuntimeError("private details")
+        self.service.get_collection().count.side_effect = RuntimeError("private details")
         response = self.upload(pdf("Hello"))
         self.assertEqual(response.status_code, 500)
         self.assertNotIn("private details", response.text)
-        metadata = self.service.collection.add.call_args.kwargs["metadatas"][0]
+        metadata = self.service.get_collection().add.call_args.kwargs["metadatas"][0]
         self.assertTrue(Path(metadata["source"]).is_file())
 
     def test_private_errors(self):

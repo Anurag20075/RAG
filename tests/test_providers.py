@@ -1,4 +1,5 @@
 import os
+import sys
 import unittest
 from threading import Barrier
 from types import SimpleNamespace
@@ -10,14 +11,19 @@ import httpx
 class ProviderTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
+        modules = patch.dict(sys.modules)
+        modules.start()
+        cls.addClassCleanup(modules.stop)
+        for name in ("embedding_service", "llm_service"):
+            sys.modules.pop(name, None)
         with patch.dict(os.environ, {"GEMINI_API_KEY": "test", "GROQ_API_KEY": "test"},
                         clear=True), patch("dotenv.load_dotenv"):
             import embedding_service
             import llm_service
+            cls.addClassCleanup(embedding_service.get_client().close)
+            cls.addClassCleanup(llm_service.get_client().close)
         cls.emb = embedding_service
         cls.llm = llm_service
-        cls.addClassCleanup(cls.emb.client.close)
-        cls.addClassCleanup(cls.llm.client.close)
 
     def test_order_and_concurrency(self):
         barrier = Barrier(4, timeout=3)
@@ -31,7 +37,7 @@ class ProviderTests(unittest.TestCase):
         self.assertEqual([v[0] for v in vectors], list(range(8)))
 
     def test_system_and_user_messages(self):
-        with patch.object(self.llm.client.chat.completions, "create") as create:
+        with patch.object(self.llm.get_client().chat.completions, "create") as create:
             create.return_value.choices = [SimpleNamespace(message=SimpleNamespace(content="ok"))]
             self.llm.generate_answer("evidence", system_prompt="trusted rules")
             self.assertEqual(create.call_args.kwargs["messages"], [
@@ -42,7 +48,7 @@ class ProviderTests(unittest.TestCase):
     def test_invalid_vectors(self):
         for values in ([], [[1.0]], [[0.0] * 768] * 2, [[float("nan")] * 768]):
             response = SimpleNamespace(embeddings=[SimpleNamespace(values=v) for v in values])
-            with patch.object(type(self.emb.client.models), "embed_content", return_value=response):
+            with patch.object(type(self.emb.get_client().models), "embed_content", return_value=response):
                 with self.assertRaises(ValueError):
                     self.emb.get_embedding("question")
 
