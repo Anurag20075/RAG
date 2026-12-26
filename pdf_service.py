@@ -1,7 +1,9 @@
 from pypdf import PdfReader
 from pypdf.errors import PdfReadError
 import os
-import uuid
+from hashlib import sha256
+from threading import Lock
+from uuid import uuid4
 
 from embedding_service import embed_documents
 from chroma import collection
@@ -9,6 +11,13 @@ from chroma import collection
 MAX_PDF_PAGES = int(os.getenv("MAX_PDF_PAGES", "200"))
 MAX_PDF_CHARACTERS = int(os.getenv("MAX_PDF_CHARACTERS", "500000"))
 MAX_PDF_CHUNKS = int(os.getenv("MAX_PDF_CHUNKS", "1200"))
+CHUNK_SIZE = 500
+OVERLAP = 50
+_index_lock = Lock()
+
+
+class PreserveSourceError(RuntimeError):
+    """The database may already reference the newly uploaded file."""
 
 
 class InvalidPDF(ValueError):
@@ -21,17 +30,15 @@ class PDFLimitExceeded(InvalidPDF):
 
 def chunk_text(
     text: str,
-    chunk_size: int = 500,
-    overlap: int = 50
+    chunk_size: int = CHUNK_SIZE,
+    overlap: int = OVERLAP
 ) -> list[str]:
     """
     Split text into overlapping chunks.
     """
 
-    if overlap >= chunk_size:
-        raise ValueError(
-            "overlap must be smaller than chunk_size"
-        )
+    if chunk_size <= 0 or not 0 <= overlap < chunk_size:
+        raise ValueError("Require 0 <= overlap < chunk_size")
 
     chunks = []
     start = 0
@@ -40,16 +47,15 @@ def chunk_text(
         end = start + chunk_size
 
         chunks.append(text[start:end])
+        if end >= len(text):
+            break
 
         start += chunk_size - overlap
 
     return chunks
 
 
-def extract_text_from_pdf(pdf_path: str) -> str:
-    """
-    Extract all text from a PDF file.
-    """
+def _read_pdf(pdf_path: str) -> tuple[str, list[tuple[int, str]]]:
 
     pages = []
     length = 0
@@ -57,84 +63,104 @@ def extract_text_from_pdf(pdf_path: str) -> str:
         if stream.read(5) != b"%PDF-":
             raise InvalidPDF("Invalid PDF header.")
         stream.seek(0)
+        digest = sha256()
+        while block := stream.read(65536):
+            digest.update(block)
+        stream.seek(0)
         try:
             reader = PdfReader(stream)
             if reader.is_encrypted:
                 raise InvalidPDF("Encrypted PDFs are not supported.")
             if len(reader.pages) > MAX_PDF_PAGES:
                 raise PDFLimitExceeded("PDF page limit exceeded.")
-            for page in reader.pages:
+            for number, page in enumerate(reader.pages, start=1):
                 text = page.extract_text()
                 if text:
                     length += len(text) + int(bool(pages))
                     if length > MAX_PDF_CHARACTERS:
                         raise PDFLimitExceeded("PDF text limit exceeded.")
-                    pages.append(text)
+                    pages.append((number, text))
         except InvalidPDF:
             raise
         except (PdfReadError, ValueError, IndexError, KeyError, RecursionError) as exc:
             raise InvalidPDF("Could not read PDF.") from exc
 
-    return "\n".join(pages).strip()
+    return digest.hexdigest(), pages
+
+
+def extract_text_from_pdf(pdf_path: str) -> str:
+    _, pages = _read_pdf(pdf_path)
+    return "\n".join(text for _, text in pages).strip()
 
 
 def process_pdf(pdf_path: str) -> dict:
-    """
-    Complete PDF ingestion pipeline.
+    document_id, pages = _read_pdf(pdf_path)
+    chunks = []
+    page_numbers = []
+    for number, text in pages:
+        parts = chunk_text(text.strip())
+        chunks.extend(parts)
+        page_numbers.extend([number] * len(parts))
+        if len(chunks) > MAX_PDF_CHUNKS:
+            raise PDFLimitExceeded("PDF chunk limit exceeded.")
+    if not chunks:
+        raise InvalidPDF("No text could be extracted from the PDF.")
 
-    Steps:
-    1. Extract text from PDF
-    2. Chunk the text
-    3. Generate embeddings
-    4. Store chunks in ChromaDB
+    # Serialize check and insert in the local server, including concurrent retries.
+    with _index_lock:
+        return _index_document(pdf_path, document_id, chunks, page_numbers)
 
-    Returns:
-        Dictionary containing ingestion statistics.
-    """
 
-    # Step 1: Extract text
-    text = extract_text_from_pdf(pdf_path)
+def _index_document(path, document_id, chunks, page_numbers):
+    prefix = f"{document_id}:pages-v1:{CHUNK_SIZE}:{OVERLAP}"
+    ids = [f"{prefix}:{i}" for i in range(len(chunks))]
+    existing = collection.get(ids=ids, include=["metadatas"])
+    found = set(existing["ids"])
+    missing = [i for i, key in enumerate(ids) if key not in found]
+    source = existing["metadatas"][0]["source"] if found else path
 
-    if not text:
-        raise InvalidPDF(
-            "No text could be extracted from the PDF."
-        )
+    if missing:
+        documents = [chunks[i] for i in missing]
+        embeddings = embed_documents(documents)
+        attempt = uuid4().hex
+        metadata = [
+            {
+                "source": source,
+                "document_id": document_id,
+                "page_number": page_numbers[i],
+                "chunk_index": i,
+                "ingestion_attempt": attempt,
+            }
+            for i in missing
+        ]
+        try:
+            collection.add(
+                ids=[ids[i] for i in missing],
+                documents=documents,
+                embeddings=embeddings,
+                metadatas=metadata,
+            )
+        except Exception:
+            # A failed add can leave partial records. Never delete earlier chunks.
+            try:
+                collection.delete(where={"ingestion_attempt": attempt})
+            except Exception as exc:
+                raise PreserveSourceError("Could not confirm rollback") from exc
+            raise
 
-    # Step 2: Create chunks
-    chunks = chunk_text(text)
-    if len(chunks) > MAX_PDF_CHUNKS:
-        raise PDFLimitExceeded("PDF chunk limit exceeded.")
-
-    # Step 3: Generate embeddings
-    embeddings = embed_documents(chunks)
-
-    # Step 4: Generate unique IDs
-    ids = [
-        str(uuid.uuid4())
-        for _ in chunks
-    ]
-
-    # Step 5: Create metadata
-    metadatas = [
-        {
-            "source": pdf_path,
-            "chunk_index": i
-        }
-        for i in range(len(chunks))
-    ]
-
-    # Step 6: Store in ChromaDB
-    collection.add(
-        ids=ids,
-        documents=chunks,
-        embeddings=embeddings,
-        metadatas=metadatas
-    )
+    try:
+        count = collection.count()
+    except Exception as exc:
+        if source == path:
+            raise PreserveSourceError("Indexed but count unavailable") from exc
+        raise
 
     return {
         "success": True,
-        "message": "PDF processed successfully.",
-        "filename": pdf_path,
-        "chunks_created": len(chunks),
-        "documents_in_db": collection.count()
+        "message": "PDF processed successfully." if missing else "PDF already indexed.",
+        "filename": source,
+        "document_id": document_id,
+        "duplicate": not missing,
+        "chunks_created": len(missing),
+        "documents_in_db": count,
     }

@@ -30,7 +30,7 @@ def pdf(text="", encrypted=False):
     return buffer.getvalue()
 
 
-class SecurityTests(unittest.TestCase):
+class UploadTestCase(unittest.TestCase):
     def setUp(self):
         # Replace import-time clients before loading the application.
         modules = patch.dict(sys.modules, {
@@ -44,6 +44,7 @@ class SecurityTests(unittest.TestCase):
         import pdf_service
         self.api = main
         self.service = pdf_service
+        self.service.collection.get.return_value = {"ids": [], "metadatas": []}
         self.service.embed_documents.return_value = [[0.0] * 768]
         self.service.collection.count.return_value = 1
         directory = TemporaryDirectory()
@@ -62,6 +63,8 @@ class SecurityTests(unittest.TestCase):
         self.service.collection.add.assert_not_called()
         self.assertEqual(list(self.uploads.glob("*")), [])
 
+
+class SecurityTests(UploadTestCase):
     def test_safe_unique_paths(self):
         existing = self.root / "notes.pdf"
         existing.write_bytes(b"original")

@@ -6,7 +6,7 @@ from pathlib import Path, PureWindowsPath
 from tempfile import NamedTemporaryFile
 
 from rag_service import ask_question
-from pdf_service import InvalidPDF, PDFLimitExceeded, process_pdf
+from pdf_service import InvalidPDF, PDFLimitExceeded, PreserveSourceError, process_pdf
 from schemas import (
     QuestionRequest,
     QuestionResponse,
@@ -91,15 +91,15 @@ async def upload_pdf(
                     raise PDFLimitExceeded("PDF upload size limit exceeded.")
                 output.write(block)
 
-        # An unexpected ingestion error can occur after Chroma has written records.
-        # Only validation errors guarantee that indexing hasn't started.
+        result = process_pdf(str(path))
+        remove_file = result["filename"] != str(path)
+        return result
+    except PreserveSourceError as exc:
         remove_file = False
-        return process_pdf(str(path))
+        raise HTTPException(500, "Unable to process PDF.") from exc
     except PDFLimitExceeded as exc:
-        remove_file = True
         raise HTTPException(413, str(exc)) from exc
     except InvalidPDF as exc:
-        remove_file = True
         raise HTTPException(422, str(exc)) from exc
     except Exception as exc:
         raise HTTPException(500, "Unable to process PDF.") from exc

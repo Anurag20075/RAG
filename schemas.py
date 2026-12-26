@@ -5,6 +5,8 @@ from typing import Annotated, List, Optional
 
 class SourceMetadata(BaseModel):
     source: str
+    document_id: Optional[str] = None
+    page_number: Optional[int] = None
     chunk_index: Optional[int] = None
 
 
@@ -22,6 +24,8 @@ class QuestionResponse(BaseModel):
 
 
 class UploadResponse(BaseModel):
+    document_id: str
+    duplicate: bool
     success: bool
     message: str
     filename: str
