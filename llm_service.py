@@ -49,20 +49,20 @@ client = Groq(
 )
 
 
-def generate_answer(prompt: str) -> str:
+def generate_answer(prompt: str, *, system_prompt: str | None = None) -> str:
     """
     Generate an answer using Groq's GPT-OSS model.
     """
 
+    messages = []
+    if system_prompt:
+        messages.append({"role": "system", "content": system_prompt})
+    messages.append({"role": "user", "content": prompt})
+
     try:
         response = client.chat.completions.create(
             model=MODEL,
-            messages=[
-                {
-                    "role": "user",
-                    "content": prompt
-                }
-            ],
+            messages=messages,
             temperature=0,
             reasoning_effort="low",
             include_reasoning=False

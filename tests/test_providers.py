@@ -30,6 +30,15 @@ class ProviderTests(unittest.TestCase):
             vectors = self.emb.embed_documents(list("01234567"))
         self.assertEqual([v[0] for v in vectors], list(range(8)))
 
+    def test_system_and_user_messages(self):
+        with patch.object(self.llm.client.chat.completions, "create") as create:
+            create.return_value.choices = [SimpleNamespace(message=SimpleNamespace(content="ok"))]
+            self.llm.generate_answer("evidence", system_prompt="trusted rules")
+            self.assertEqual(create.call_args.kwargs["messages"], [
+                {"role": "system", "content": "trusted rules"},
+                {"role": "user", "content": "evidence"},
+            ])
+
     def test_invalid_vectors(self):
         for values in ([], [[1.0]], [[0.0] * 768] * 2, [[float("nan")] * 768]):
             response = SimpleNamespace(embeddings=[SimpleNamespace(values=v) for v in values])
