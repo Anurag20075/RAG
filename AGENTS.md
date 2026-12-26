@@ -32,3 +32,20 @@ NeuroStack is a document question-answering RAG application.
 - Do not modify unrelated files.
 - Report test results honestly.
 - Explain technical decisions and tradeoffs.
+
+## Git and Development Workflow
+
+- The active development branch is feature/rag-v2.
+- Verify the current branch before modifying files.
+- Work only on the existing local development branch.
+- Never switch or create branches without approval.
+- Never modify the main branch.
+- Never stage, commit, push, merge, or rebase changes.
+- Never discard or overwrite existing user changes.
+- The developer manages all Git write operations through VS Code.
+- Explain the implementation plan before editing files.
+- Wait for approval before implementation.
+- Run relevant tests after implementation.
+- Report all modified files and technical decisions.
+- Report failed tests and remaining issues honestly.
+- Leave the changes uncommitted for developer review.
