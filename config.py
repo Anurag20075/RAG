@@ -72,3 +72,15 @@ MODEL = "openai/gpt-oss-20b"
 MAX_L2_DISTANCE = float(os.getenv("MAX_L2_DISTANCE", "0.45"))
 if not math.isfinite(MAX_L2_DISTANCE) or MAX_L2_DISTANCE < 0:
     raise ValueError("MAX_L2_DISTANCE must be finite and nonnegative.")
+
+RETRIEVAL_MODE = os.getenv("RETRIEVAL_MODE", "dense").strip().lower()
+if RETRIEVAL_MODE not in {"dense", "bm25", "hybrid"}:
+    raise ValueError("RETRIEVAL_MODE must be dense, bm25 or hybrid.")
+RETRIEVAL_TOP_K = positive_int("RETRIEVAL_TOP_K", 3)
+DENSE_CANDIDATE_K = positive_int("DENSE_CANDIDATE_K", 10)
+BM25_CANDIDATE_K = positive_int("BM25_CANDIDATE_K", 10)
+RRF_K = positive_int("RRF_K", 60)
+BM25_K1 = float(os.getenv("BM25_K1", "1.5"))
+BM25_B = float(os.getenv("BM25_B", "0.75"))
+if not math.isfinite(BM25_K1) or BM25_K1 <= 0 or not 0 <= BM25_B <= 1:
+    raise ValueError("BM25 requires a positive finite k1 and b between zero and one.")

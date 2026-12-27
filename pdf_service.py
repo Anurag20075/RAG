@@ -7,6 +7,7 @@ from uuid import uuid4
 
 from embedding_service import embed_documents
 from chroma import get_collection
+from retrieval.index import updating
 from config import (
     CHUNK_SIZE, OVERLAP, WRITE_BATCH_SIZE, MAX_PDF_PAGES,
     MAX_PDF_CHARACTERS, MAX_PDF_CHUNKS, source_name,
@@ -141,22 +142,23 @@ def _index_document(path, document_id, chunks, page_numbers):
             }
             for i in missing
         ]
-        try:
-            for start in range(0, len(missing), WRITE_BATCH_SIZE):
-                batch = slice(start, start + WRITE_BATCH_SIZE)
-                collection.add(
-                    ids=[ids[i] for i in missing[batch]],
-                    documents=documents[batch],
-                    embeddings=embeddings[batch],
-                    metadatas=metadata[batch],
-                )
-        except Exception:
-            # A failed add can leave partial records. Never delete earlier chunks.
+        with updating(collection):
             try:
-                collection.delete(where={"ingestion_attempt": attempt})
-            except Exception as exc:
-                raise PreserveSourceError("Could not confirm rollback") from exc
-            raise
+                for start in range(0, len(missing), WRITE_BATCH_SIZE):
+                    batch = slice(start, start + WRITE_BATCH_SIZE)
+                    collection.add(
+                        ids=[ids[i] for i in missing[batch]],
+                        documents=documents[batch],
+                        embeddings=embeddings[batch],
+                        metadatas=metadata[batch],
+                    )
+            except Exception:
+                # A failed add can leave partial records. Never delete earlier chunks.
+                try:
+                    collection.delete(where={"ingestion_attempt": attempt})
+                except Exception as exc:
+                    raise PreserveSourceError("Could not confirm rollback") from exc
+                raise
 
     try:
         count = collection.count()

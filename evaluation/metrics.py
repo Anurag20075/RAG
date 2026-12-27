@@ -72,6 +72,22 @@ def average(values):
     return mean(values) if values else None
 
 
+def ranking_metrics(rows):
+    """Score final chunk IDs, independent of the retrieval score scale."""
+    positive = [r for r in rows if r["expected_page"] is not None]
+    negative = [r for r in rows if r["expected_page"] is None]
+    ranks = [[i for i, key in enumerate(r["sources"][:3], 1) if key in labels(r)]
+             for r in positive]
+    return {
+        "answerable": len(positive), "unsupported": len(negative),
+        "hit@3": average(bool(hits) for hits in ranks),
+        "mrr@3": average(1 / hits[0] if hits else 0 for hits in ranks),
+        "recall@3": average(len(hits) / len(labels(r)) for hits, r in zip(ranks, positive)),
+        "precision@3": average(len(hits) / 3 for hits in ranks),
+        "unsupported_rejection": average(not r["sources"] for r in negative),
+    }
+
+
 def retrieval(rows, cutoff):
     positive = [r for r in rows if r["expected_page"] is not None]
     negative = [r for r in rows if r["expected_page"] is None]
