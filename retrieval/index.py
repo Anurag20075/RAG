@@ -4,12 +4,17 @@ from threading import RLock
 from config import BM25_B, BM25_K1
 from .bm25 import BM25
 
-_lock = RLock()
+index_lock = RLock()
+# Serialize ingestion and deletion without blocking readers during embedding.
+write_lock = RLock()
 _owner = None
 _snapshot = None
 
 
 class KeywordIndex:
+    def subset(self, keys):
+        return KeywordIndex((key, *self.rows[key]) for key in keys if key in self.rows)
+
     def __init__(self, rows):
         self.rows = {key: (text, meta) for key, text, meta in rows
                      if isinstance(text, str) and text.strip()
@@ -27,7 +32,7 @@ class KeywordIndex:
 
 def snapshot(collection):
     global _owner, _snapshot
-    with _lock:
+    with index_lock:
         if _owner is not collection or _snapshot is None:
             _snapshot = KeywordIndex.load(collection)
             _owner = collection
@@ -38,7 +43,7 @@ def snapshot(collection):
 def updating(collection):
     """Keep builds outside the write/rollback interval. Old readers can finish."""
     global _owner, _snapshot
-    with _lock:
+    with index_lock:
         try:
             yield
         finally:

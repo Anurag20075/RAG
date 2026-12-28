@@ -32,8 +32,11 @@ def dense_hits(results, cutoff):
         yield Hit(key, text, meta, distance)
 
 
-def search(collection, query, mode, limit, cutoff, embed, index=None):
-    count = len(index.rows) if mode == "bm25" and index is not None else collection.count()
+def search(collection, query, mode, limit, cutoff, embed, index=None, *, chunk_ids=None):
+    if chunk_ids is not None:
+        count = len(chunk_ids)
+    else:
+        count = len(index.rows) if mode == "bm25" and index is not None else collection.count()
     if not count or limit <= 0:
         return []
     if mode not in ("dense", "bm25", "hybrid"):
@@ -43,12 +46,18 @@ def search(collection, query, mode, limit, cutoff, embed, index=None):
             raise ValueError("Retrieval cutoff requires a squared L2 index.")
         depth = limit if mode == "dense" else max(limit, DENSE_CANDIDATE_K)
         result = collection.query(query_embeddings=[embed(query)], n_results=min(count, depth),
+                                  **({"ids": chunk_ids} if chunk_ids is not None else {}),
                                   include=["documents", "distances", "metadatas"])
         dense = list(dense_hits(result, cutoff))
+        if chunk_ids is not None:
+            allowed = set(chunk_ids)
+            dense = [hit for hit in dense if hit.key in allowed]
         if mode == "dense":
             return dense[:limit]
 
     index = index if index is not None else snapshot(collection)
+    if chunk_ids is not None:
+        index = index.subset(chunk_ids)
     lexical = index.engine.search(query, max(limit, BM25_CANDIDATE_K))
     if mode == "bm25":
         return [Hit(key, *index.rows[key], score) for key, score in lexical[:limit]]

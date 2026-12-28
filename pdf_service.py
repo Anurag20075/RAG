@@ -2,18 +2,16 @@ from pypdf import PdfReader
 from pypdf.errors import PdfReadError
 from pathlib import Path
 from hashlib import sha256
-from threading import Lock
 from uuid import uuid4
 
 from embedding_service import embed_documents
 from chroma import get_collection
-from retrieval.index import updating
+from retrieval.index import updating, write_lock
 from config import (
     CHUNK_SIZE, OVERLAP, WRITE_BATCH_SIZE, MAX_PDF_PAGES,
     MAX_PDF_CHARACTERS, MAX_PDF_CHUNKS, source_name,
 )
 
-_index_lock = Lock()
 
 
 class PreserveSourceError(RuntimeError):
@@ -96,7 +94,7 @@ def extract_text_from_pdf(pdf_path: str) -> str:
 def process_pdf(pdf_path: str) -> dict:
     document_id, chunks, page_numbers = prepare_pdf(pdf_path)
     # Serialize check and insert in the local server, including concurrent retries.
-    with _index_lock:
+    with write_lock:
         return _index_document(source_name(Path(pdf_path)), document_id, chunks, page_numbers)
 
 

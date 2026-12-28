@@ -1,5 +1,5 @@
 from config import MAX_QUESTION_LENGTH
-from pydantic import BaseModel, StringConstraints
+from pydantic import BaseModel, Field, StringConstraints
 from typing import Annotated, List, Optional
 
 
@@ -10,7 +10,24 @@ class SourceMetadata(BaseModel):
     chunk_index: Optional[int] = None
 
 
+DocumentId = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=128)]
+
+
+class DocumentInfo(BaseModel):
+    document_id: str
+    filename: str
+    indexed_pages: list[int]
+    chunk_count: int
+
+
+class DocumentDeletion(BaseModel):
+    document_id: str
+    chunks_deleted: int
+    file_status: str
+
+
 class QuestionRequest(BaseModel):
+    document_ids: Optional[list[DocumentId]] = Field(default=None, min_length=1)
     question: Annotated[str, StringConstraints(
         strip_whitespace=True, min_length=1,
         max_length=MAX_QUESTION_LENGTH

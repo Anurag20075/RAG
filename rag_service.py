@@ -7,6 +7,7 @@ from retrieval.reranker import rerank
 from embedding_service import embed_query
 from llm_service import generate_answer
 from chroma import get_collection
+from document_service import selected_chunks
 
 FALLBACK = "I cannot find the answer in the provided documents."
 SYSTEM_PROMPT = f"""You are NeuroStack. Answer the question concisely using only
@@ -20,11 +21,14 @@ def _columns(hits):
     return ([hit.text for hit in hits], [hit.score for hit in hits], [hit.metadata for hit in hits])
 
 
-def retrieve_context(query: str, n_results: int = RETRIEVAL_TOP_K):
+def retrieve_context(query: str, n_results: int = RETRIEVAL_TOP_K, *, document_ids=None):
     if n_results <= 0:
         return _columns([])
     depth = max(n_results, RERANK_CANDIDATE_K) if RERANK_ENABLED else n_results
-    hits = search(get_collection(), query, RETRIEVAL_MODE, depth, MAX_L2_DISTANCE, embed_query)
+    collection = get_collection()
+    keys = selected_chunks(collection, document_ids) if document_ids is not None else None
+    hits = search(collection, query, RETRIEVAL_MODE, depth, MAX_L2_DISTANCE, embed_query,
+                  chunk_ids=keys)
     if RERANK_ENABLED:
         hits = rerank(query, hits)
     return _columns(hits[:n_results])
@@ -48,12 +52,12 @@ def generate_rag_answer(
 
 def ask_question(
     question: str,
-    n_results: int = RETRIEVAL_TOP_K
+    n_results: int = RETRIEVAL_TOP_K, *, document_ids=None
 ):
 
     chunks, _, metadatas = retrieve_context(
         question,
-        n_results
+        n_results, document_ids=document_ids
     )
 
     answer = generate_rag_answer(

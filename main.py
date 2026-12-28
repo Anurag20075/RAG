@@ -7,8 +7,12 @@ from tempfile import NamedTemporaryFile
 from threading import BoundedSemaphore
 
 from rag_service import ask_question
+from chroma import get_collection
+from document_service import DocumentMissing, delete_document, documents
 from pdf_service import InvalidPDF, PDFLimitExceeded, PreserveSourceError, process_pdf
 from schemas import (
+    DocumentInfo,
+    DocumentDeletion,
     QuestionRequest,
     QuestionResponse,
     UploadResponse
@@ -43,6 +47,29 @@ def root():
     }
 
 
+@app.get("/documents", response_model=list[DocumentInfo])
+def list_documents():
+    return documents(get_collection())
+
+
+@app.get("/documents/{document_id}", response_model=DocumentInfo)
+def document_details(document_id: str):
+    try:
+        return documents(get_collection(), document_id)[0]
+    except DocumentMissing as exc:
+        raise HTTPException(404, "Document not found.") from exc
+
+
+@app.delete("/documents/{document_id}", response_model=DocumentDeletion)
+def remove_document(document_id: str):
+    try:
+        return delete_document(get_collection(), document_id)
+    except DocumentMissing as exc:
+        raise HTTPException(404, "Document not found.") from exc
+    except Exception as exc:
+        raise HTTPException(500, "Deletion could not be confirmed. Refresh the document list.") from exc
+
+
 @app.post(
     "/ask",
     response_model=QuestionResponse
@@ -50,10 +77,11 @@ def root():
 def ask(request: QuestionRequest):
 
     try:
-        response = ask_question(request.question)
-
-        return response
-
+        if request.document_ids is None:
+            return ask_question(request.question)
+        return ask_question(request.question, document_ids=request.document_ids)
+    except DocumentMissing as exc:
+        raise HTTPException(404, "Document not found.") from exc
     except Exception as exc:
         raise HTTPException(500, "Unable to answer question.") from exc
 
