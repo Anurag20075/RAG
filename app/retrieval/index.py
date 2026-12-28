@@ -1,7 +1,7 @@
 from contextlib import contextmanager
 from threading import RLock
 
-from config import BM25_B, BM25_K1
+from app.core.config import BM25_B, BM25_K1
 from .bm25 import BM25
 
 index_lock = RLock()

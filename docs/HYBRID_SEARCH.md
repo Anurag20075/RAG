@@ -46,7 +46,7 @@ After installing requirements, run this once per machine with internet access
 from the project root to populate the Hugging Face cache.
 
 ```powershell
-.\.venv\Scripts\python.exe -c "from retrieval.reranker import MODEL_ID, REVISION; from huggingface_hub import snapshot_download; snapshot_download(MODEL_ID, revision=REVISION, allow_patterns=['model.safetensors','config.json','tokenizer.json','tokenizer_config.json','special_tokens_map.json','vocab.txt'])"
+.\.venv\Scripts\python.exe -c "from app.retrieval.reranker import MODEL_ID, REVISION; from huggingface_hub import snapshot_download; snapshot_download(MODEL_ID, revision=REVISION, allow_patterns=['model.safetensors','config.json','tokenizer.json','tokenizer_config.json','special_tokens_map.json','vocab.txt'])"
 ```
 
 Set RERANK_ENABLED=true and restart the server to enable CPU reranking for

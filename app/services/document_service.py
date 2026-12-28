@@ -2,8 +2,8 @@
 from hashlib import file_digest, sha256
 from pathlib import Path, PureWindowsPath
 
-from config import UPLOAD_DIR, WRITE_BATCH_SIZE
-from retrieval.index import index_lock, updating, write_lock
+from app.core.config import UPLOAD_DIR, WRITE_BATCH_SIZE
+from app.retrieval.index import index_lock, updating, write_lock
 
 
 class DocumentMissing(Exception):

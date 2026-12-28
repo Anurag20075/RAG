@@ -1,20 +1,16 @@
 import json
-import sys
 import unittest
-from unittest.mock import Mock, patch
+from unittest.mock import patch
 
 
 class RetrievalTests(unittest.TestCase):
     def setUp(self):
-        modules = patch.dict(sys.modules, {
-            "embedding_service": Mock(), "llm_service": Mock(), "chroma": Mock()
-        })
-        modules.start()
-        self.addCleanup(modules.stop)
-        sys.modules.pop("rag_service", None)
-        import rag_service
+        from app.services import rag_service
         self.rag = rag_service
-        self.rag.MAX_L2_DISTANCE = 0.45
+        for name in ("get_collection", "embed_query", "generate_answer"):
+            self.enterContext(patch.object(rag_service, name))
+        self.enterContext(patch.multiple(rag_service, MAX_L2_DISTANCE=0.45,
+                                        RETRIEVAL_MODE="dense", RERANK_ENABLED=False))
         self.db = rag_service.get_collection()
         self.db.configuration = {"hnsw": {"space": "l2"}}
         self.db.count.return_value = 26

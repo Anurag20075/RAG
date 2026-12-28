@@ -1,5 +1,5 @@
 import unittest
-from retrieval.fusion import rrf
+from app.retrieval.fusion import rrf
 
 
 class FusionTests(unittest.TestCase):

@@ -9,10 +9,11 @@ import chromadb
 from chromadb.config import Settings
 from fastapi.testclient import TestClient
 
-import document_service
+from app.services import document_service
 import main
-import rag_service
-from retrieval.index import snapshot
+from app.api import documents
+from app.services import rag_service
+from app.retrieval.index import snapshot
 
 
 class DocumentTests(unittest.TestCase):
@@ -31,7 +32,7 @@ class DocumentTests(unittest.TestCase):
                metadatas=[meta, meta, dict(source="uploads/b.pdf", document_id="b"),
                           dict(source="uploads/old.pdf")])
         self.enterContext(patch.object(document_service, "UPLOAD_DIR", self.path.parent))
-        self.enterContext(patch.object(main, "get_collection", return_value=db))
+        self.enterContext(patch.object(documents, "get_collection", return_value=db))
         self.enterContext(patch.object(rag_service, "get_collection", return_value=db))
         self.embed = self.enterContext(patch.object(rag_service, "embed_query", return_value=[0., .1]))
         self.answer = self.enterContext(patch.object(rag_service, "generate_answer", return_value="ok"))

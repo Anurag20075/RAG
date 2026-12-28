@@ -1,9 +1,8 @@
-import sys
 import unittest
 from io import BytesIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from unittest.mock import Mock, patch
+from unittest.mock import patch
 
 from fastapi.testclient import TestClient
 from pypdf import PdfWriter
@@ -32,18 +31,16 @@ def pdf(text="", encrypted=False):
 
 class UploadTestCase(unittest.TestCase):
     def setUp(self):
-        # Replace client factories before loading the application.
-        modules = patch.dict(sys.modules, {
-            "chroma": Mock(), "embedding_service": Mock(), "rag_service": Mock()
-        })
-        modules.start()
-        self.addCleanup(modules.stop)
-        for name in ("main", "pdf_service"):
-            sys.modules.pop(name, None)
         import main
-        import pdf_service
-        self.api = main
+        from app.api import documents, questions
+        from app.services import pdf_service
+
+        self.app = main.app
+        self.api = documents
         self.service = pdf_service
+        self.ask_question = self.enterContext(patch.object(questions, "ask_question"))
+        for name in ("get_collection", "embed_documents"):
+            self.enterContext(patch.object(pdf_service, name))
         self.service.get_collection().get.return_value = {"ids": [], "metadatas": []}
         self.service.embed_documents.return_value = [[0.0] * 768]
         self.service.get_collection().count.return_value = 1
@@ -51,7 +48,7 @@ class UploadTestCase(unittest.TestCase):
         self.addCleanup(directory.cleanup)
         self.root = Path(directory.name)
         self.uploads = self.root / "uploads"
-        main.UPLOAD_DIR = self.uploads
+        self.enterContext(patch.object(documents, "UPLOAD_DIR", self.uploads))
         self.client = TestClient(main.app)
         self.addCleanup(self.client.close)
 
@@ -109,11 +106,11 @@ class SecurityTests(UploadTestCase):
         for question in ("", " \t\n", "a" * 2001):
             response = self.client.post("/ask", json={"question": question})
             self.assertEqual(response.status_code, 422)
-        self.api.ask_question.assert_not_called()
-        self.api.ask_question.return_value = {"question": "Hi", "answer": "Hello", "sources": []}
+        self.ask_question.assert_not_called()
+        self.ask_question.return_value = {"question": "Hi", "answer": "Hello", "sources": []}
         response = self.client.post("/ask", json={"question": "  Hi "})
         self.assertEqual(response.status_code, 200)
-        self.api.ask_question.assert_called_once_with("Hi")
+        self.ask_question.assert_called_once_with("Hi")
 
     def test_count_failure_preserves_indexed_source(self):
         self.service.get_collection().count.side_effect = RuntimeError("private details")
@@ -124,7 +121,7 @@ class SecurityTests(UploadTestCase):
         self.assertTrue(Path(metadata["source"]).is_file())
 
     def test_private_errors(self):
-        self.api.ask_question.side_effect = RuntimeError("private details")
+        self.ask_question.side_effect = RuntimeError("private details")
         self.service.embed_documents.side_effect = RuntimeError("private details")
         for response in (self.client.post("/ask", json={"question": "Hi"}), self.upload(pdf("Hello"))):
             self.assertEqual(response.status_code, 500)

@@ -4,7 +4,7 @@ from math import isfinite
 
 from google import genai
 
-from config import (
+from app.core.config import (
     EMBEDDING_DIMENSION, EMBEDDING_MODEL, EMBEDDING_WORKERS,
     PROVIDER_ATTEMPTS, PROVIDER_TIMEOUT_SECONDS, lazy_resource,
 )

@@ -2,7 +2,7 @@ import os
 
 from groq import Groq
 
-from config import MODEL, PROVIDER_ATTEMPTS, PROVIDER_TIMEOUT_SECONDS, lazy_resource
+from app.core.config import MODEL, PROVIDER_ATTEMPTS, PROVIDER_TIMEOUT_SECONDS, lazy_resource
 
 
 @lazy_resource

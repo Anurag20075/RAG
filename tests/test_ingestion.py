@@ -132,9 +132,9 @@ class IngestionTests(UploadTestCase):
             return [[1.0] * 768]
 
         self.service.embed_documents.side_effect = slow_embedding
-        self.api.ask_question.return_value = {"question": "Hi", "answer": "Hello", "sources": []}
+        self.ask_question.return_value = {"question": "Hi", "answer": "Hello", "sources": []}
         # Use one running event loop for both requests.
-        with TestClient(self.api.app) as client, ThreadPoolExecutor(1) as pool:
+        with TestClient(self.app) as client, ThreadPoolExecutor(1) as pool:
             upload = pool.submit(client.post, "/upload", files={"file": ("a.pdf", pdf("A"))})
             try:
                 self.assertTrue(started.wait(3))

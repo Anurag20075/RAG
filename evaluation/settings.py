@@ -2,7 +2,7 @@ from dataclasses import dataclass
 import math
 import os
 
-from config import ROOT
+from app.core.config import ROOT
 
 LIVE = ("limited_live", "full_live")
 STATE = ROOT / ".eval_cache" / "evaluation.sqlite3"

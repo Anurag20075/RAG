@@ -2,7 +2,7 @@
 from dataclasses import dataclass
 import math
 
-from config import BM25_CANDIDATE_K, DENSE_CANDIDATE_K, RRF_K
+from app.core.config import BM25_CANDIDATE_K, DENSE_CANDIDATE_K, RRF_K
 from .fusion import rrf
 from .index import snapshot
 

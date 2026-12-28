@@ -1,4 +1,5 @@
 import os
+from importlib import import_module
 import sys
 import unittest
 from threading import Barrier
@@ -14,12 +15,12 @@ class ProviderTests(unittest.TestCase):
         modules = patch.dict(sys.modules)
         modules.start()
         cls.addClassCleanup(modules.stop)
-        for name in ("embedding_service", "llm_service"):
+        for name in ("app.services.embedding_service", "app.services.llm_service"):
             sys.modules.pop(name, None)
         with patch.dict(os.environ, {"GEMINI_API_KEY": "test", "GROQ_API_KEY": "test"},
                         clear=True), patch("dotenv.load_dotenv"):
-            import embedding_service
-            import llm_service
+            embedding_service = import_module("app.services.embedding_service")
+            llm_service = import_module("app.services.llm_service")
             cls.addClassCleanup(embedding_service.get_client().close)
             cls.addClassCleanup(llm_service.get_client().close)
         cls.emb = embedding_service

@@ -3,7 +3,7 @@ import logging
 import math
 from threading import Lock
 
-from config import lazy_resource
+from app.core.config import lazy_resource
 
 MODEL_ID = "cross-encoder/ms-marco-MiniLM-L-6-v2"
 REVISION = "233902d25c440f23af6f7d6e94d2946bac0bee0a"

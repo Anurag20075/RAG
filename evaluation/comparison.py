@@ -9,11 +9,11 @@ from time import perf_counter
 import tracemalloc
 from uuid import uuid4
 
-from config import (MAX_L2_DISTANCE, RRF_K, DENSE_CANDIDATE_K, BM25_CANDIDATE_K,
+from app.core.config import (MAX_L2_DISTANCE, RRF_K, DENSE_CANDIDATE_K, BM25_CANDIDATE_K,
                     BM25_K1, BM25_B)
-from retrieval.index import KeywordIndex
-from retrieval.bm25 import MIN_COVERAGE
-from retrieval.service import search
+from app.retrieval.index import KeywordIndex
+from app.retrieval.bm25 import MIN_COVERAGE
+from app.retrieval.service import search
 from .cache import valid, vector_key
 from .metrics import offline_encoder, ranking_metrics
 from .runner import fixtures, select

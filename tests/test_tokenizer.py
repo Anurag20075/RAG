@@ -1,6 +1,6 @@
 import unittest
 
-from retrieval.tokenizer import tokenize, query_terms
+from app.retrieval.tokenizer import tokenize, query_terms
 
 
 class TokenTests(unittest.TestCase):

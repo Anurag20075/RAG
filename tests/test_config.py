@@ -7,7 +7,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import Mock, patch
 
-import config
+from app.core import config
 
 
 class ConfigurationTests(unittest.TestCase):
@@ -34,11 +34,15 @@ class ConfigurationTests(unittest.TestCase):
             subprocess.run([sys.executable, "-B", "-c", """
 from unittest.mock import patch
 with patch("dotenv.load_dotenv"), patch("google.genai.Client") as gemini, patch("groq.Groq") as groq:
-    import main, config, pdf_service
-    assert main.UPLOAD_DIR == config.ROOT / "relative-uploads"
+    import main
+    from app.api import documents
+    from app.core import config
+    from app.services import pdf_service
+    assert config.ROOT == config.Path(main.__file__).resolve().parent
+    assert documents.UPLOAD_DIR == config.ROOT / "relative-uploads"
     assert pdf_service.MAX_PDF_PAGES == 17
     assert not config.CHROMA_DB_PATH.exists()
-    assert config.source_name(main.UPLOAD_DIR / "a.pdf") == str(config.Path("uploads/a.pdf"))
+    assert config.source_name(documents.UPLOAD_DIR / "a.pdf") == str(config.Path("uploads/a.pdf"))
     gemini.assert_not_called()
     groq.assert_not_called()
 """], cwd=directory, env=env, check=True)

@@ -1,9 +1,9 @@
 import unittest
 from unittest.mock import patch
 
-import rag_service
-from retrieval import reranker
-from retrieval.service import Hit
+from app.services import rag_service
+from app.retrieval import reranker
+from app.retrieval.service import Hit
 
 
 class RerankerTests(unittest.TestCase):

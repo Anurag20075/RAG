@@ -1,4 +1,4 @@
-from config import CHROMA_DB_PATH, COLLECTION_NAME, lazy_resource
+from app.core.config import CHROMA_DB_PATH, COLLECTION_NAME, lazy_resource
 
 
 @lazy_resource

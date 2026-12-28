@@ -8,11 +8,12 @@ from uuid import uuid4
 
 from fastapi.testclient import TestClient
 
-import conversation_context as context
-import conversation_service as store
+from app.services import conversation_context as context
+from app.services import conversation_service as store
 import main
-import rag_service as rag
-from retrieval.service import Hit
+from app.api import conversations
+from app.services import rag_service as rag
+from app.retrieval.service import Hit
 
 
 class ConversationTests(unittest.TestCase):
@@ -22,7 +23,7 @@ class ConversationTests(unittest.TestCase):
         self.db = Mock()
         self.db.count.return_value = 1
         self.db.get.return_value = dict(ids=["k"], metadatas=[dict(source="book.pdf", document_id="a")])
-        for module in (main, rag):
+        for module in (conversations, rag):
             self.enterContext(patch.object(module, "get_collection", return_value=self.db))
         self.enterContext(patch.object(rag, "RERANK_ENABLED", False))
         hit = Hit("k", "Current excerpt", dict(source="book.pdf", document_id="a", page_number=3), .1)

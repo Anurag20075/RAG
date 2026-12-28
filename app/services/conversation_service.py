@@ -5,8 +5,8 @@ import json
 import sqlite3
 from uuid import uuid4
 
-from config import CONVERSATION_DB_PATH, HISTORY_TURNS
-from schemas import QuestionResponse
+from app.core.config import CONVERSATION_DB_PATH, HISTORY_TURNS
+from app.schemas.schemas import QuestionResponse
 
 
 class MissingConversation(Exception):

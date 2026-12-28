@@ -4,10 +4,10 @@ from pathlib import Path
 from hashlib import sha256
 from uuid import uuid4
 
-from embedding_service import embed_documents
-from chroma import get_collection
-from retrieval.index import updating, write_lock
-from config import (
+from app.services.embedding_service import embed_documents
+from app.database.chroma import get_collection
+from app.retrieval.index import updating, write_lock
+from app.core.config import (
     CHUNK_SIZE, OVERLAP, WRITE_BATCH_SIZE, MAX_PDF_PAGES,
     MAX_PDF_CHARACTERS, MAX_PDF_CHUNKS, source_name,
 )

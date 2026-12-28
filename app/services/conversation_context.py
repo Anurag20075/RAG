@@ -1,7 +1,7 @@
 """Resolve common English follow-ups without a separate provider request."""
 import re
 
-from config import HISTORY_MAX_CHARS, MAX_QUESTION_LENGTH
+from app.core.config import HISTORY_MAX_CHARS, MAX_QUESTION_LENGTH
 
 _FOLLOW_UP = re.compile(
     r"\b(it|its|they|them|their|those|these|that one|the former|the latter)\b"

@@ -1,6 +1,6 @@
 import unittest
 
-from retrieval.bm25 import BM25
+from app.retrieval.bm25 import BM25
 
 
 class BM25Tests(unittest.TestCase):

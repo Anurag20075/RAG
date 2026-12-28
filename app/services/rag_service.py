@@ -1,14 +1,15 @@
 import json
 
-from config import MAX_L2_DISTANCE, RETRIEVAL_MODE, RETRIEVAL_TOP_K
-from retrieval.service import dense_hits, search
-from config import RERANK_CANDIDATE_K, RERANK_ENABLED
-from retrieval.reranker import rerank
-from embedding_service import embed_query
-from llm_service import generate_answer
-from chroma import get_collection
-from document_service import selected_chunks
-from conversation_context import build_context
+from app.core.config import (
+    MAX_L2_DISTANCE, RERANK_CANDIDATE_K, RERANK_ENABLED, RETRIEVAL_MODE, RETRIEVAL_TOP_K,
+)
+from app.database.chroma import get_collection
+from app.retrieval.reranker import rerank
+from app.retrieval.service import dense_hits, search
+from app.services.conversation_context import build_context
+from app.services.document_service import selected_chunks
+from app.services.embedding_service import embed_query
+from app.services.llm_service import generate_answer
 
 FALLBACK = "I cannot find the answer in the provided documents."
 SYSTEM_PROMPT = f"""You are NeuroStack. Answer the question concisely using only

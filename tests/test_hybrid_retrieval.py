@@ -1,9 +1,9 @@
 import unittest
 from unittest.mock import Mock, patch
 
-import rag_service
-from retrieval.index import snapshot, updating
-from retrieval.service import search
+from app.services import rag_service
+from app.retrieval.index import snapshot, updating
+from app.retrieval.service import search
 
 
 class HybridTests(unittest.TestCase):

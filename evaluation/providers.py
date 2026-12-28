@@ -2,7 +2,7 @@
 from functools import cached_property
 import os
 
-from config import EMBEDDING_DIMENSION, EMBEDDING_MODEL, MODEL, PROVIDER_TIMEOUT_SECONDS
+from app.core.config import EMBEDDING_DIMENSION, EMBEDDING_MODEL, MODEL, PROVIDER_TIMEOUT_SECONDS
 from .cache import valid
 
 

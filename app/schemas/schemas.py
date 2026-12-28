@@ -1,4 +1,4 @@
-from config import MAX_QUESTION_LENGTH
+from app.core.config import MAX_QUESTION_LENGTH
 from uuid import UUID
 from pydantic import BaseModel, Field, StringConstraints
 from typing import Annotated, List, Optional

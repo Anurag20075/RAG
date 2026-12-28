@@ -4,7 +4,7 @@ import math
 import sqlite3
 from threading import RLock
 
-from config import EMBEDDING_MODEL, EMBEDDING_DIMENSION, CHROMA_DB_PATH, COLLECTION_NAME
+from app.core.config import EMBEDDING_MODEL, EMBEDDING_DIMENSION, CHROMA_DB_PATH, COLLECTION_NAME
 
 
 def digest(*parts):

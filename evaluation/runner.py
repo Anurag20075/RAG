@@ -10,9 +10,9 @@ from tempfile import TemporaryDirectory
 from time import perf_counter
 from uuid import uuid4
 
-from config import (CHUNK_SIZE, OVERLAP, MAX_L2_DISTANCE, MODEL, ROOT, UPLOAD_DIR)
-from pdf_service import prepare_pdf
-from rag_service import FALLBACK, SYSTEM_PROMPT, filter_context
+from app.core.config import (CHUNK_SIZE, OVERLAP, MAX_L2_DISTANCE, MODEL, ROOT, UPLOAD_DIR)
+from app.services.pdf_service import prepare_pdf
+from app.services.rag_service import FALLBACK, SYSTEM_PROMPT, filter_context
 from .cache import Store, digest, existing_vectors, valid, vector_key
 from .metrics import (GUIDES, calibrate, matches, offline_encoder, pdf_cases,
                       retrieval, summarize, write_pdf)
