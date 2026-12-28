@@ -1,4 +1,5 @@
 from config import MAX_QUESTION_LENGTH
+from uuid import UUID
 from pydantic import BaseModel, Field, StringConstraints
 from typing import Annotated, List, Optional
 
@@ -26,8 +27,31 @@ class DocumentDeletion(BaseModel):
     file_status: str
 
 
-class QuestionRequest(BaseModel):
+Title = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
+
+
+class DocumentScope(BaseModel):
     document_ids: Optional[list[DocumentId]] = Field(default=None, min_length=1)
+
+
+class ConversationCreate(DocumentScope):
+    title: Optional[Title] = None
+
+
+class ConversationRename(BaseModel):
+    title: Title
+
+
+class ConversationSummary(DocumentScope):
+    conversation_id: UUID
+    title: str
+    created_at: str
+    updated_at: str
+    turn_count: int
+
+
+class QuestionRequest(DocumentScope):
+    conversation_id: Optional[UUID] = None
     question: Annotated[str, StringConstraints(
         strip_whitespace=True, min_length=1,
         max_length=MAX_QUESTION_LENGTH
@@ -38,6 +62,14 @@ class QuestionResponse(BaseModel):
     question: str
     answer: str
     sources: List[SourceMetadata]
+
+
+class Exchange(QuestionResponse):
+    created_at: str
+
+
+class ConversationHistory(ConversationSummary):
+    turns: list[Exchange]
 
 
 class UploadResponse(BaseModel):

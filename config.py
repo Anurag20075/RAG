@@ -50,6 +50,9 @@ def storage_path(name: str, default: str) -> Path:
 
 UPLOAD_DIR = storage_path("UPLOAD_DIR", "uploads")
 CHROMA_DB_PATH = storage_path("CHROMA_DB_PATH", "chroma_db")
+CONVERSATION_DB_PATH = storage_path("CONVERSATION_DB_PATH", "conversations.sqlite3")
+HISTORY_TURNS = positive_int("HISTORY_TURNS", 5)
+HISTORY_MAX_CHARS = positive_int("HISTORY_MAX_CHARS", 4000)
 COLLECTION_NAME = "neurostack_docs"
 MAX_UPLOAD_BYTES = positive_int("MAX_UPLOAD_BYTES", 10485760)
 MAX_PDF_PAGES = positive_int("MAX_PDF_PAGES", 200)

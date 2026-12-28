@@ -5,12 +5,19 @@ import re
 from pathlib import Path, PureWindowsPath
 from tempfile import NamedTemporaryFile
 from threading import BoundedSemaphore
+from uuid import UUID
+from fastapi.responses import JSONResponse
+import conversation_service as conversations
 
 from rag_service import ask_question
 from chroma import get_collection
-from document_service import DocumentMissing, delete_document, documents
+from document_service import DocumentMissing, delete_document, documents, selected_chunks
 from pdf_service import InvalidPDF, PDFLimitExceeded, PreserveSourceError, process_pdf
 from schemas import (
+    ConversationCreate,
+    ConversationRename,
+    ConversationSummary,
+    ConversationHistory,
     DocumentInfo,
     DocumentDeletion,
     QuestionRequest,
@@ -70,6 +77,41 @@ def remove_document(document_id: str):
         raise HTTPException(500, "Deletion could not be confirmed. Refresh the document list.") from exc
 
 
+@app.exception_handler(conversations.MissingConversation)
+async def missing_conversation(request, exc):
+    return JSONResponse(status_code=404, content={"detail": "Conversation not found."})
+
+
+@app.post("/conversations", response_model=ConversationSummary, status_code=201)
+def create_conversation(request: ConversationCreate = ConversationCreate()):
+    if request.document_ids:
+        try:
+            selected_chunks(get_collection(), request.document_ids)
+        except DocumentMissing as exc:
+            raise HTTPException(404, "Document not found.") from exc
+    return conversations.create(request.title, request.document_ids)
+
+
+@app.get("/conversations", response_model=list[ConversationSummary])
+def list_conversations():
+    return conversations.summaries()
+
+
+@app.get("/conversations/{conversation_id}", response_model=ConversationHistory)
+def conversation_history(conversation_id: UUID):
+    return conversations.history(str(conversation_id))
+
+
+@app.patch("/conversations/{conversation_id}", response_model=ConversationSummary)
+def rename_conversation(conversation_id: UUID, request: ConversationRename):
+    return conversations.rename(str(conversation_id), request.title)
+
+
+@app.delete("/conversations/{conversation_id}", status_code=204)
+def delete_conversation(conversation_id: UUID):
+    conversations.delete(str(conversation_id))
+
+
 @app.post(
     "/ask",
     response_model=QuestionResponse
@@ -77,9 +119,16 @@ def remove_document(document_id: str):
 def ask(request: QuestionRequest):
 
     try:
+        if request.conversation_id is not None:
+            return conversations.ask(str(request.conversation_id), request.question,
+                                     request.document_ids, ask_question)
         if request.document_ids is None:
             return ask_question(request.question)
         return ask_question(request.question, document_ids=request.document_ids)
+    except conversations.MissingConversation:
+        raise
+    except conversations.ConversationConflict as exc:
+        raise HTTPException(409, str(exc)) from exc
     except DocumentMissing as exc:
         raise HTTPException(404, "Document not found.") from exc
     except Exception as exc:
