@@ -2,6 +2,8 @@ import json
 
 from config import MAX_L2_DISTANCE, RETRIEVAL_MODE, RETRIEVAL_TOP_K
 from retrieval.service import dense_hits, search
+from config import RERANK_CANDIDATE_K, RERANK_ENABLED
+from retrieval.reranker import rerank
 from embedding_service import embed_query
 from llm_service import generate_answer
 from chroma import get_collection
@@ -19,8 +21,13 @@ def _columns(hits):
 
 
 def retrieve_context(query: str, n_results: int = RETRIEVAL_TOP_K):
-    hits = search(get_collection(), query, RETRIEVAL_MODE, n_results, MAX_L2_DISTANCE, embed_query)
-    return _columns(hits)
+    if n_results <= 0:
+        return _columns([])
+    depth = max(n_results, RERANK_CANDIDATE_K) if RERANK_ENABLED else n_results
+    hits = search(get_collection(), query, RETRIEVAL_MODE, depth, MAX_L2_DISTANCE, embed_query)
+    if RERANK_ENABLED:
+        hits = rerank(query, hits)
+    return _columns(hits[:n_results])
 
 
 def filter_context(results, cutoff):

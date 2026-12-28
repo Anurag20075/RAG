@@ -77,6 +77,11 @@ RETRIEVAL_MODE = os.getenv("RETRIEVAL_MODE", "dense").strip().lower()
 if RETRIEVAL_MODE not in {"dense", "bm25", "hybrid"}:
     raise ValueError("RETRIEVAL_MODE must be dense, bm25 or hybrid.")
 RETRIEVAL_TOP_K = positive_int("RETRIEVAL_TOP_K", 3)
+_rerank = os.getenv("RERANK_ENABLED", "false").strip().lower()
+if _rerank not in {"true", "false"}:
+    raise ValueError("RERANK_ENABLED must be true or false.")
+RERANK_ENABLED = _rerank == "true"
+RERANK_CANDIDATE_K = positive_int("RERANK_CANDIDATE_K", 10)
 DENSE_CANDIDATE_K = positive_int("DENSE_CANDIDATE_K", 10)
 BM25_CANDIDATE_K = positive_int("BM25_CANDIDATE_K", 10)
 RRF_K = positive_int("RRF_K", 60)

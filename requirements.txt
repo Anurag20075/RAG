@@ -10,3 +10,6 @@ python-multipart==0.0.32
 uvicorn==0.48.0
 # TestClient and provider transport tests
 httpx==0.28.1
+# Local CPU cross-encoder
+torch==2.12.0
+transformers==5.9.0

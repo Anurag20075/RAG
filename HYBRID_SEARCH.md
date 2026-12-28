@@ -40,6 +40,29 @@ cache assumes one application process. Restart after external writes, or
 before another process serves the changed collection. Memory scales with text
 and posting count. Legacy records retain their existing IDs and metadata.
 
+## Optional local cross-encoder
+
+After installing requirements, run this once per machine with internet access
+from the project root to populate the Hugging Face cache.
+
+```powershell
+.\.venv\Scripts\python.exe -c "from retrieval.reranker import MODEL_ID, REVISION; from huggingface_hub import snapshot_download; snapshot_download(MODEL_ID, revision=REVISION, allow_patterns=['model.safetensors','config.json','tokenizer.json','tokenizer_config.json','special_tokens_map.json','vocab.txt'])"
+```
+
+Set RERANK_ENABLED=true and restart the server to enable CPU reranking for
+/ask. The default is false. Set RETRIEVAL_MODE=hybrid separately to use RRF.
+Dense, BM25 and hybrid each supply up to RERANK_CANDIDATE_K hits (default 10,
+at least the requested result count) after existing evidence checks.
+The cross-encoder scores query and passage pairs truncated to 512 tokens
+combined. Equal scores keep retrieval order. The final RETRIEVAL_TOP_K
+hits (default 3) retain their source metadata and original retrieval scores.
+
+The first request with multiple hits loads the pinned MiniLM model from local
+files only. Each worker holds one model and serializes inference to limit CPU
+and memory pressure. This adds latency. Missing weights or inference errors
+produce a warning and preserve candidate order. The comparison commands below
+measure first-stage retrieval only. Reranking accuracy remains unevaluated.
+
 ## Local comparison
 
 Run from the project root. The following settings apply to this PowerShell
