@@ -72,7 +72,7 @@ EMBEDDING_MODEL = "gemini-embedding-2"
 EMBEDDING_DIMENSION = 768
 MODEL = "openai/gpt-oss-20b"
 # Provisional squared L2 cutoff for the current Java index.
-MAX_L2_DISTANCE = float(os.getenv("MAX_L2_DISTANCE", "0.45"))
+MAX_L2_DISTANCE = float(os.getenv("MAX_L2_DISTANCE", "0.65"))
 if not math.isfinite(MAX_L2_DISTANCE) or MAX_L2_DISTANCE < 0:
     raise ValueError("MAX_L2_DISTANCE must be finite and nonnegative.")
 

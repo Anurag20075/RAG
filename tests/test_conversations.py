@@ -39,6 +39,22 @@ class ConversationTests(unittest.TestCase):
     def ask(self, key, question="What is JVM?", **fields):
         return self.api.post("/ask", json=dict(conversation_id=key, question=question, **fields))
 
+    def test_request_search_options_and_saved_passages(self):
+        key = self.create()
+        with patch.object(rag, "rerank", side_effect=lambda query, hits: hits) as rank:
+            response = self.ask(key, retrieval_mode="hybrid", rerank=True)
+            self.assertEqual(response.status_code, 200)
+            rank.assert_called_once()
+            self.assertEqual(self.search.call_args.args[2], "hybrid")
+            source = self.api.get("/conversations/" + key).json()["turns"][0]["sources"][0]
+            self.assertEqual(source["text"], "Current excerpt")
+            self.assertEqual(source["score"], .1)
+            self.assertEqual(source["retrieval_mode"], "hybrid")
+            self.assertEqual(self.ask(key, retrieval_mode="invalid").status_code, 422)
+            self.api.post("/ask", json={"question": "Book?", "retrieval_mode": "bm25", "rerank": False})
+            self.assertEqual(self.search.call_args.args[2], "bm25")
+            rank.assert_called_once()
+
     def test_lifecycle_and_cascade(self):
         key = self.create()
         url = "/conversations/" + key

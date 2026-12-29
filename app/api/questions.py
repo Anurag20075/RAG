@@ -1,3 +1,5 @@
+from functools import partial
+
 from fastapi import APIRouter, HTTPException
 
 from app.schemas.schemas import QuestionRequest, QuestionResponse
@@ -15,12 +17,15 @@ router = APIRouter()
 def ask(request: QuestionRequest):
 
     try:
+        answer = ask_question
+        if request.retrieval_mode is not None or request.rerank is not None:
+            answer = partial(ask_question, mode=request.retrieval_mode, rerank_enabled=request.rerank)
         if request.conversation_id is not None:
             return conversations.ask(str(request.conversation_id), request.question,
-                                     request.document_ids, ask_question)
+                                     request.document_ids, answer)
         if request.document_ids is None:
-            return ask_question(request.question)
-        return ask_question(request.question, document_ids=request.document_ids)
+            return answer(request.question)
+        return answer(request.question, document_ids=request.document_ids)
     except conversations.MissingConversation:
         raise
     except conversations.ConversationConflict as exc:

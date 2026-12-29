@@ -14,11 +14,16 @@ retrieval tests without provider calls.
 
 ## Search behavior
 
-- Dense uses the original top three and squared L2 cutoff of 0.45.
+- Dense returns up to three passages by default. The provisional squared L2
+  cutoff is 0.65. An explicit MAX_L2_DISTANCE setting overrides it.
 - BM25 uses an in-memory inverted index with k1 = 1.5 and b = 0.75. It reads
   Chroma IDs, documents and metadata in batches of 500 without vectors.
   Unicode normalization, case folding, full identifiers and component terms
   support technical names, codes, camel case, dotted names and C++.
+  For queries of five or more terms, matching at least a third of the terms
+  can suffice if two full terms each occur in at most 20% of indexed chunks.
+  Comparisons can retrieve separate passages for each named camel-case type.
+  Exact numeric codes are still required when present.
 - Hybrid takes up to ten candidates per method. Only dense hits passing the
   distance cutoff and keyword hits passing their evidence check can vote.
   A chunk contributes 1 / (60 + rank) per list, starting with rank one.

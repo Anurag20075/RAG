@@ -40,7 +40,7 @@ No evidence → fallback                 Evidence → Groq → answer and source
 Save the exchange only when a conversation ID was supplied
 ```
 
-**Dense search** embeds the question with Gemini and looks for nearby vectors. It can match related expressions such as “closing time” and “closes.” Lower squared L2 distance means closer vectors. The default cutoff is 0.45. This is a distance, not a confidence percentage.
+**Dense search** embeds the question with Gemini and looks for nearby vectors. It can match related expressions such as “closing time” and “closes.” Lower squared L2 distance means closer vectors. The default squared distance cutoff is 0.65.
 
 **BM25** scores words locally. A rare identifier such as a course code can be more useful than a common word. The tokenizer also handles technical names. A lexical evidence check rejects weak matches. Filtering by selected documents happens before ranking.
 

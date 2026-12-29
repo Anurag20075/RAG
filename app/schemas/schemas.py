@@ -1,11 +1,14 @@
 from app.core.config import MAX_QUESTION_LENGTH
 from uuid import UUID
 from pydantic import BaseModel, Field, StringConstraints
-from typing import Annotated, List, Optional
+from typing import Literal, Annotated, List, Optional
 
 
 class SourceMetadata(BaseModel):
     source: str
+    text: Optional[str] = None
+    score: Optional[float] = None
+    retrieval_mode: Optional[str] = None
     document_id: Optional[str] = None
     page_number: Optional[int] = None
     chunk_index: Optional[int] = None
@@ -51,6 +54,8 @@ class ConversationSummary(DocumentScope):
 
 
 class QuestionRequest(DocumentScope):
+    retrieval_mode: Optional[Literal["dense", "bm25", "hybrid"]] = None
+    rerank: Optional[bool] = None
     conversation_id: Optional[UUID] = None
     question: Annotated[str, StringConstraints(
         strip_whitespace=True, min_length=1,

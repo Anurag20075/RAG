@@ -23,15 +23,19 @@ def _columns(hits):
     return ([hit.text for hit in hits], [hit.score for hit in hits], [hit.metadata for hit in hits])
 
 
-def retrieve_context(query: str, n_results: int = RETRIEVAL_TOP_K, *, document_ids=None):
+def retrieve_context(query: str, n_results: int = RETRIEVAL_TOP_K, *, document_ids=None,
+                     mode=None, rerank_enabled=None):
     if n_results <= 0:
         return _columns([])
-    depth = max(n_results, RERANK_CANDIDATE_K) if RERANK_ENABLED else n_results
+    mode = mode or RETRIEVAL_MODE
+    if rerank_enabled is None:
+        rerank_enabled = RERANK_ENABLED
+    depth = max(n_results, RERANK_CANDIDATE_K) if rerank_enabled else n_results
     collection = get_collection()
     keys = selected_chunks(collection, document_ids) if document_ids is not None else None
-    hits = search(collection, query, RETRIEVAL_MODE, depth, MAX_L2_DISTANCE, embed_query,
+    hits = search(collection, query, mode, depth, MAX_L2_DISTANCE, embed_query,
                   chunk_ids=keys)
-    if RERANK_ENABLED:
+    if rerank_enabled:
         hits = rerank(query, hits)
     return _columns(hits[:n_results])
 
@@ -60,13 +64,13 @@ def generate_rag_answer(
 
 def ask_question(
     question: str,
-    n_results: int = RETRIEVAL_TOP_K, *, document_ids=None, history=None
+    n_results: int = RETRIEVAL_TOP_K, *, document_ids=None, history=None, mode=None, rerank_enabled=None
 ):
 
     query, context = build_context(question, history)
-    chunks, _, metadatas = retrieve_context(
+    chunks, scores, metadatas = retrieve_context(
         query,
-        n_results, document_ids=document_ids
+        n_results, document_ids=document_ids, mode=mode, rerank_enabled=rerank_enabled
     )
 
     answer = generate_rag_answer(
@@ -77,5 +81,8 @@ def ask_question(
     return {
         "question": question,
         "answer": answer,
-        "sources": [] if answer == FALLBACK else metadatas
+        "sources": [] if answer == FALLBACK else [
+            dict(meta, text=text, score=score, retrieval_mode=mode or RETRIEVAL_MODE)
+            for meta, text, score in zip(metadatas, chunks, scores, strict=True)
+        ]
     }
