@@ -4,6 +4,7 @@ from app.core.config import (
     MAX_L2_DISTANCE, RERANK_CANDIDATE_K, RERANK_ENABLED, RETRIEVAL_MODE, RETRIEVAL_TOP_K,
 )
 from app.database.chroma import get_collection
+from app.retrieval.evidence import finalize
 from app.retrieval.reranker import rerank
 from app.retrieval.service import dense_hits, search
 from app.services.conversation_context import build_context
@@ -37,7 +38,7 @@ def retrieve_context(query: str, n_results: int = RETRIEVAL_TOP_K, *, document_i
                   chunk_ids=keys)
     if rerank_enabled:
         hits = rerank(query, hits)
-    return _columns(hits[:n_results])
+    return _columns(finalize(collection, query, hits, n_results, keys))
 
 
 def filter_context(results, cutoff):

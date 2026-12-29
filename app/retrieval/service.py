@@ -12,7 +12,7 @@ class Hit:
     key: str
     text: str
     metadata: dict
-    score: float
+    score: float | None  # Continuations have no independent retrieval score.
 
 
 def dense_hits(results, cutoff):

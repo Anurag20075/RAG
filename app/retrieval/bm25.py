@@ -42,7 +42,7 @@ class BM25:
         comparisons = set()
         if re.search(r"\b(?:compare|difference|versus|vs)\b", query, re.I):
             comparisons = {word.casefold() for word in re.findall(
-                r"\b[A-Za-z]+[a-z][A-Z][A-Za-z]*\b", query)}
+                r"\b(?:[A-Za-z]+[a-z][A-Z][A-Za-z]*|[A-Z]{2,})\b", query)}
         scores = defaultdict(float)
         matches = Counter()
         selective = Counter()

@@ -14,6 +14,18 @@ retrieval tests without provider calls.
 
 ## Search behavior
 
+The question-answering service checks the selected passages after ranking.
+When a full query term occurs in an unfinished sentence at a chunk boundary,
+the service can include one adjacent passage within the same result limit.
+It verifies the overlap, document, page and available chunk numbers. Ambiguous
+legacy matches are skipped. An added continuation carries its own citation and
+a null score. The stored text and embeddings are unchanged.
+
+For recognized release references such as “Tool 4.2”, the selected passages
+must explicitly mention the requested release. Otherwise the service returns
+the fallback without calling the answer model. This check cannot determine
+whether every claim about a release is supported.
+
 - Dense returns up to three passages by default. The provisional squared L2
   cutoff is 0.65. An explicit MAX_L2_DISTANCE setting overrides it.
 - BM25 uses an in-memory inverted index with k1 = 1.5 and b = 0.75. It reads
